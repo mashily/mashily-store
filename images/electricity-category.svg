@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Soft pastel amber/yellow background matching the store's category icons -->
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="#FFF8E1"/>
+  <!-- Decorative Subtle Glow Circle -->
+  <circle cx="32" cy="32" r="20" fill="#FFECB3" opacity="0.6"/>
+  <!-- Plug / Power Cord Accent at Bottom -->
+  <path d="M32 46 V52" stroke="#546E7A" stroke-width="3" stroke-linecap="round"/>
+  <!-- Main Colorful Lightning Bolt -->
+  <path d="M36 12 L19 34 H31 L27 52 L45 29 H33 Z" fill="#FFB300" stroke="#E65100" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Highlight on Bolt -->
+  <path d="M34 16 L23 32 H31 L29 44" fill="none" stroke="#FFE082" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
