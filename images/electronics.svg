@@ -1,12 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <!-- Soft pastel amber/yellow background matching the store's category icons -->
-  <rect x="4" y="4" width="56" height="56" rx="14" fill="#FFF8E1"/>
-  <!-- Decorative Subtle Glow Circle -->
-  <circle cx="32" cy="32" r="20" fill="#FFECB3" opacity="0.6"/>
-  <!-- Plug / Power Cord Accent at Bottom -->
-  <path d="M32 46 V52" stroke="#546E7A" stroke-width="3" stroke-linecap="round"/>
-  <!-- Main Colorful Lightning Bolt -->
-  <path d="M36 12 L19 34 H31 L27 52 L45 29 H33 Z" fill="#FFB300" stroke="#E65100" stroke-width="2" stroke-linejoin="round"/>
-  <!-- Highlight on Bolt -->
-  <path d="M34 16 L23 32 H31 L29 44" fill="none" stroke="#FFE082" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#E6F4F1"/>
+  <rect x="20" y="20" width="24" height="24" rx="5" fill="#1B8A5A"/>
+  <rect x="25" y="25" width="14" height="14" rx="2.5" fill="#A7F3D0"/>
+  <circle cx="32" cy="32" r="3" fill="#0F5132"/>
+  <path d="M25 13V20M32 13V20M39 13V20M25 44V51M32 44V51M39 44V51M13 25H20M13 32H20M13 39H20M44 25H51M44 32H51M44 39H51" stroke="#1B8A5A" stroke-width="2.6" stroke-linecap="round"/>
 </svg>
