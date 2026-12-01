@@ -45,6 +45,12 @@
                 <i class="fas fa-search" aria-hidden="true"></i>
                 <input type="search" id="academy-search" placeholder="ابحث باسم الدرس أو القسم..." oninput="searchAcademy()" aria-label="البحث في الدروس" autocomplete="off">
             </label>
+            <select id="academy-sort" class="academy-header-sort" onchange="sortAcademyVideos()" aria-label="ترتيب الدروس">
+                <option value="newest">الأحدث أولاً</option>
+                <option value="oldest">الأقدم أولاً</option>
+                <option value="most_viewed">الأكثر مشاهدة</option>
+                <option value="most_liked">الأكثر إعجاباً</option>
+            </select>
             <div class="market-actions">
                 <div class="market-theme-wrap">
                     <button class="market-icon-button" type="button" onclick="toggleThemeMenu(event)" aria-label="تغيير المظهر"><i id="theme-icon" class="fas fa-moon"></i></button>
@@ -59,28 +65,18 @@
                         <button data-theme-choice="mint" onclick="setTheme('mint', event)" title="نعناعي"><i class="fas fa-leaf"></i></button>
                     </div>
                 </div>
-                <a class="market-icon-button" href="index.html" aria-label="العودة إلى المتجر"><i class="fas fa-shopping-basket"></i></a>
-            </div>
-        </div>
-        <div class="academy-controls">
-            <div class="academy-sort-container">
-                <select id="academy-sort" onchange="sortAcademyVideos()" aria-label="ترتيب الدروس">
-                    <option value="newest">الأحدث أولاً</option>
-                    <option value="oldest">الأقدم أولاً</option>
-                    <option value="most_viewed">الأكثر مشاهدة</option>
-                    <option value="most_liked">الأكثر إعجاباً</option>
-                </select>
-                <select id="academy-library-filter" onchange="applyAcademyFilters()" aria-label="تصفية فيديوهات الأكاديمية">
-                    <option value="all">كل الفيديوهات</option>
-                    <option value="favorites">المفضلة</option>
-                    <option value="continue">أكمل المشاهدة</option>
-                    <option value="completed">تمت مشاهدتها</option>
-                </select>
+                <a class="market-icon-button" href="cart.html" aria-label="سلة المشتريات"><i class="fas fa-shopping-basket"></i></a>
             </div>
         </div>
     </header>
     <nav class="market-category-bar" aria-label="أقسام الأكاديمية">
+        <button class="category-scroll-button category-scroll-previous" type="button" onclick="scrollAcademyCategories(-1)" aria-label="تحريك أقسام الفيديوهات إلى اليمين">
+            <i class="fas fa-chevron-right" aria-hidden="true"></i>
+        </button>
         <div id="academy-cats" class="cat-nav-scroll"></div>
+        <button class="category-scroll-button category-scroll-next" type="button" onclick="scrollAcademyCategories(1)" aria-label="تحريك أقسام الفيديوهات إلى اليسار">
+            <i class="fas fa-chevron-left" aria-hidden="true"></i>
+        </button>
     </nav>
 
     <!-- مقدمة الأكاديمية: الاسم والوصف والشعار تُقرأ من ورقة Settings -->

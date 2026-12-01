@@ -230,6 +230,7 @@ async function fetchStoreFromExcel() {
             url: r['الرابط'] || '',
             category: r['الصنف'] || 'عام',
             track: getFirstValue(r, ['المسار', 'مسار الفيديو', 'track']) || r['الصنف'] || 'عام',
+            requiredCodes: parseSplit(getFirstValue(r, ['اكواد الفيديو', 'أكواد الفيديو', 'الكود', 'video_codes', 'required_codes'])),
             type: ['locked', 'paid', 'مدفوع', 'مشفر'].includes(String(r['النوع'] || '').trim().toLowerCase()) ? 'locked' : 'free',
             duration: r['المدة'] || '',
             image: getFirstValue(r, ['رابط الصورة', 'الصورة', 'thumbnail', 'image']),
@@ -273,7 +274,9 @@ async function fetchStoreFromExcel() {
             return {
                 code: String(getFirstValue(row, ['الكود', 'code']) || '').trim(),
                 durationDays: Math.floor(parseNum(getFirstValue(row, ['مدة الصلاحية (يوم)', 'المدة بالأيام', 'duration_days']))),
+                validFrom: String(getFirstValue(row, ['يبدأ في', 'تاريخ البداية', 'valid_from']) || '').trim(),
                 expiryDate: String(getFirstValue(row, ['تاريخ الانتهاء', 'expiry_date', 'expires_at']) || '').trim(),
+                videoScope: parseSplit(getFirstValue(row, ['الفيديوهات', 'سكوب الفيديو', 'video_scope', 'scope'])),
                 active: !['لا', 'no', 'false', '0', 'غير فعال', 'معطل'].includes(activeValue)
             };
         }).filter(item => item.code && (item.durationDays > 0 || item.expiryDate));
@@ -477,6 +480,7 @@ function buildStoreWorkbook() {
         'الرابط': v.url,
         'الصنف': v.category || 'عام',
         'المسار': v.track || v.category || 'عام',
+        'أكواد الفيديو': (v.requiredCodes || []).join('|'),
         'النوع': v.type || 'free',
         'المدة': v.duration || '',
         'الصورة': v.image || '',
@@ -500,10 +504,12 @@ function buildStoreWorkbook() {
     const codeRows = accessCodes.map(item => ({
         'الكود': item.code,
         'مدة الصلاحية (يوم)': item.durationDays,
+        'يبدأ في': item.validFrom || '',
         'تاريخ الانتهاء': item.expiryDate || '',
+        'الفيديوهات': (item.videoScope || []).join('|'),
         'فعال': item.active === false ? 'لا' : 'نعم'
     }));
-    const codeHeaders = ['الكود', 'مدة الصلاحية (يوم)', 'تاريخ الانتهاء', 'فعال'];
+    const codeHeaders = ['الكود', 'مدة الصلاحية (يوم)', 'يبدأ في', 'تاريخ الانتهاء', 'الفيديوهات', 'فعال'];
     const codesSheet = codeRows.length
         ? XLSX.utils.json_to_sheet(codeRows, {header: codeHeaders})
         : XLSX.utils.aoa_to_sheet([codeHeaders]);

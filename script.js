@@ -827,11 +827,15 @@ function init() {
             const savedTheme = localStorage.getItem('theme') || 'light';
             document.documentElement.setAttribute('data-theme', savedTheme);
             syncThemeMenuSelection(savedTheme);
-            storeInitializationPromise = Promise.resolve(true);
-            refreshStoreData().then(() => {
+            storeInitializationPromise = refreshStoreData().then(updated => {
                 products = JSON.parse(localStorage.getItem('storeProducts')) || [];
                 if (typeof renderStandaloneCart === 'function') renderStandaloneCart();
-            }).catch(error => console.warn('تعذر تحديث بيانات السلة من الإكسيل.', error));
+                return updated;
+            }).catch(error => {
+                console.warn('تعذر تحديث بيانات السلة من الإكسيل.', error);
+                if (typeof renderStandaloneCart === 'function') renderStandaloneCart();
+                return false;
+            });
         }
         return storeInitializationPromise;
     }
@@ -2870,7 +2874,16 @@ function renderStandaloneCart() {
 }
 
 function addStandaloneProduct(id) {
-    addToCart(id);
+    const normalizedId = String(id);
+    let product = products.find(item => String(item.id) === normalizedId);
+    if (!product) {
+        product = products.find(item => String(item.name).trim() === normalizedId);
+    }
+    if (!product) {
+        showStoreToast && showStoreToast('تعذر العثور على هذا الصنف حالياً.');
+        return;
+    }
+    addToCart(product.id);
     renderStandaloneCart();
 }
 
@@ -4229,6 +4242,7 @@ function toggleAcademyFavorite(id) {
         : [...favorites, key];
     localStorage.setItem(ACADEMY_FAVORITES_KEY, JSON.stringify(nextFavorites));
     applyAcademyFilters();
+    setupAcademyCategoryScrolling();
 }
 
 // --- نظام النقاط والمستويات ---
@@ -4317,29 +4331,56 @@ function getAcademyCodeExpiry(item) {
     return fixedExpiry;
 }
 
+function getAcademyCodeStart(item) {
+    return parseAcademyCodeExpiry(item.validFrom);
+}
+
+function academyCodeCoversVideo(item, video) {
+    if (!item || !video) return true;
+    const scope = Array.isArray(item.videoScope) ? item.videoScope.map(String) : [];
+    if (scope.length) {
+        const videoId = String(video.id);
+        const videoTitle = String(video.title || '').trim();
+        return scope.some(value =>
+            value === videoId
+            || value === videoTitle
+            || value.toLowerCase() === videoTitle.toLowerCase()
+        );
+    }
+    const requiredCodes = Array.isArray(video.requiredCodes)
+        ? video.requiredCodes.map(code => normalizeAcademyAccessCode(code))
+        : [];
+    if (!requiredCodes.length) return true;
+    return requiredCodes.includes(normalizeAcademyAccessCode(item.code));
+}
+
 function getAcademyPaidAccessHistory() {
     return JSON.parse(localStorage.getItem(ACADEMY_PAID_ACCESS_KEY) || '{}');
 }
 
-function hasActiveAcademyPaidAccess() {
+function hasActiveAcademyPaidAccess(video = null) {
     const accessHistory = getAcademyPaidAccessHistory();
     const codes = JSON.parse(localStorage.getItem('academyAccessCodes') || '[]');
     return codes.some(item => {
         const access = accessHistory[normalizeAcademyAccessCode(item.code)];
         if (item.active === false || !access || !Number.isFinite(Number(access.expiresAt))) return false;
+        if (video && !academyCodeCoversVideo(item, video)) return false;
+        const validFrom = getAcademyCodeStart(item);
+        if (validFrom && Date.now() < validFrom) return false;
         const fixedExpiry = getAcademyCodeExpiry(item);
         if (fixedExpiry && Date.now() >= fixedExpiry) return false;
         return Date.now() < Number(access.expiresAt);
     });
 }
 
-function activateAcademyPaidAccess() {
-    if (hasActiveAcademyPaidAccess()) return true;
+function activateAcademyPaidAccess(video = null) {
+    if (hasActiveAcademyPaidAccess(video)) return true;
 
     const accessCodes = JSON.parse(localStorage.getItem('academyAccessCodes') || '[]');
     const activeCodes = accessCodes.filter(item => item.active !== false
         && item.code
-        && (Number(item.durationDays) > 0 || getAcademyCodeExpiry(item)));
+        && (Number(item.durationDays) > 0 || getAcademyCodeExpiry(item))
+        && (!video || academyCodeCoversVideo(item, video)));
     if (!activeCodes.length) {
         alert('الفيديوهات المدفوعة غير مفعّلة حالياً. أضف كوداً فعالاً في ورقة Codes بملف Excel.');
         return false;
@@ -4354,6 +4395,11 @@ function activateAcademyPaidAccess() {
         return false;
     }
     const fixedExpiry = getAcademyCodeExpiry(matchingCode);
+    const validFrom = getAcademyCodeStart(matchingCode);
+    if (validFrom && Date.now() < validFrom) {
+        alert(`لا يبدأ هذا الكود قبل ${new Date(validFrom).toLocaleString('ar-EG')}.`);
+        return false;
+    }
     if (fixedExpiry && Date.now() >= fixedExpiry) {
         alert('انتهت صلاحية هذا الكود في تاريخ الإكسيل المحدد.');
         return false;
@@ -4432,6 +4478,7 @@ function initAcademyPage() {
     }
 
     applyAcademyFilters();
+    setupAcademyCategoryScrolling();
 }
 
 function addPoints(pointsToAdd, reason) {
@@ -4588,6 +4635,29 @@ function searchAcademy() {
 
 function sortAcademyVideos() {
     applyAcademyFilters();
+}
+
+function scrollAcademyCategories(direction) {
+    const categories = document.getElementById('academy-cats');
+    if (!categories) return;
+    const distance = Math.max(240, Math.round(categories.clientWidth * 0.75));
+    categories.scrollBy({
+        left: -direction * distance,
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+    });
+}
+
+function setupAcademyCategoryScrolling() {
+    const categories = document.getElementById('academy-cats');
+    if (!categories || categories.dataset.wheelScrolling === 'true') return;
+    categories.dataset.wheelScrolling = 'true';
+    categories.addEventListener('wheel', event => {
+        if (categories.scrollWidth <= categories.clientWidth) return;
+        if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+            event.preventDefault();
+            categories.scrollBy({left: -event.deltaY, behavior: 'auto'});
+        }
+    }, {passive: false});
 }
 
 // دالة مركزية لتطبيق كل الفلاتر (بحث + قسم + ترتيب)
@@ -4779,7 +4849,7 @@ function playVideo(id, resumePlayback = false) {
     const video = videos[videoIndex];
 
     if(video.type === 'locked') {
-        if (!activateAcademyPaidAccess()) return;
+        if (!activateAcademyPaidAccess(video)) return;
     }
 
     saveActiveAcademyVideoProgress();
