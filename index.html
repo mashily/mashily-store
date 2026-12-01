@@ -145,7 +145,7 @@
                 <button class="market-icon-button market-badge-button market-cart-button" type="button" onclick="window.location.href='cart.html'" aria-label="سلة المشتريات">
                     <i class="fas fa-shopping-basket"></i><span class="market-cart-label">السلة</span><span id="cart-badge" class="market-badge">0</span>
                 </button>
-                <button id="maintenance-open-btn" class="maintenance-open-btn" type="button" onclick="openMaintenanceRequest()" hidden>
+                <button id="maintenance-open-btn" class="maintenance-open-btn" type="button" onclick="window.location.href='maintenance.html'" hidden>
                     <i class="fas fa-screwdriver-wrench" aria-hidden="true"></i>
                     <span id="maintenance-button-label">طلب صيانة</span>
                 </button>
@@ -253,7 +253,7 @@
             <div class="store-footer-bottom">
                 <span id="store-footer-copyright"></span>
                 <div class="store-footer-actions">
-                    <button id="store-footer-maintenance-link" class="store-footer-policy-link" type="button" onclick="openMaintenanceRequest()" hidden>طلب صيانة</button>
+                    <button id="store-footer-maintenance-link" class="store-footer-policy-link" type="button" onclick="window.location.href='maintenance.html'" hidden>طلب صيانة</button>
                     <button id="store-footer-policy-link" class="store-footer-policy-link" type="button" onclick="openStorePolicy()" hidden>سياسة الاستبدال والاسترجاع</button>
                 </div>
             </div>
@@ -333,7 +333,7 @@
             <span class="mobile-nav-store-ring"><img id="mobile-nav-store-logo" class="store-brand-logo" src="logo.png" alt="متجر مشالى"></span>
             <span id="mobile-nav-store-label">الرئيسية</span>
         </button>
-        <button id="mobile-nav-maintenance" class="mobile-nav-item" type="button" data-nav="maintenance" onclick="openMaintenanceRequest(); setMobileNavActive('maintenance')" aria-label="طلب صيانة">
+        <button id="mobile-nav-maintenance" class="mobile-nav-item" type="button" data-nav="maintenance" onclick="window.location.href='maintenance.html'; setMobileNavActive('maintenance')" aria-label="طلب صيانة">
             <i class="fas fa-screwdriver-wrench" aria-hidden="true"></i>
             <span id="mobile-nav-maintenance-label">الصيانة</span>
         </button>

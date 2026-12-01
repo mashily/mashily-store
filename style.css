@@ -4431,6 +4431,195 @@ button, a { touch-action: manipulation; }
 .standalone-recommendations-empty { margin: 0; color: var(--text-light); }
 .standalone-cart-nav { display: none; }
 
+/* صفحة طلب الصيانة المستقلة */
+.standalone-maintenance-page { min-height: 100vh; padding-bottom: calc(78px + env(safe-area-inset-bottom)); }
+.standalone-maintenance-header { position: sticky; }
+.standalone-maintenance-topbar {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    max-width: 1000px;
+    min-height: 64px;
+    margin: 0 auto;
+    padding: 8px 18px;
+}
+.standalone-maintenance-topbar h1 {
+    grid-column: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 1.05rem;
+}
+.standalone-maintenance-topbar h1 i { color: var(--primary); }
+.standalone-maintenance-back {
+    grid-column: 1;
+    display: grid;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--card-bg);
+    color: var(--text);
+    text-decoration: none;
+}
+.standalone-maintenance-main {
+    max-width: 1000px;
+    margin: 16px auto 40px;
+    padding: 0 18px;
+}
+.standalone-maintenance-intro {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 9%, var(--card-bg)), var(--card-bg));
+}
+.standalone-maintenance-icon {
+    display: grid;
+    width: 72px;
+    height: 72px;
+    place-items: center;
+    border-radius: 18px;
+    background: var(--primary);
+    color: #fff;
+    font-size: 1.8rem;
+}
+.standalone-maintenance-intro span { color: var(--primary); font-size: .72rem; font-weight: 900; }
+.standalone-maintenance-intro h2 { margin: 3px 0 4px; font-size: 1.1rem; }
+.standalone-maintenance-intro p { margin: 0; color: var(--text-light); font-size: .78rem; line-height: 1.7; }
+.standalone-maintenance-form { display: grid; gap: 12px; margin-top: 12px; }
+.standalone-maintenance-panel {
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: var(--card-bg);
+}
+.standalone-maintenance-panel h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px;
+    font-size: .92rem;
+}
+.standalone-maintenance-panel h2 span {
+    display: grid;
+    width: 28px;
+    height: 28px;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #fff;
+    font-size: .72rem;
+}
+.standalone-maintenance-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+.standalone-maintenance-grid label {
+    display: grid;
+    gap: 6px;
+    color: var(--text);
+    font-size: .78rem;
+    font-weight: 800;
+}
+.standalone-maintenance-grid input,
+.standalone-maintenance-grid textarea,
+.standalone-maintenance-grid select {
+    width: 100%;
+    min-height: 44px;
+    box-sizing: border-box;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    font-size: .84rem;
+}
+.standalone-maintenance-grid input,
+.standalone-maintenance-grid select { padding: 8px 10px; }
+.standalone-maintenance-grid textarea { padding: 10px; resize: vertical; }
+.standalone-maintenance-grid input:focus,
+.standalone-maintenance-grid textarea:focus,
+.standalone-maintenance-grid select:focus {
+    border-color: var(--primary);
+    outline: 0;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 12%, transparent);
+}
+.standalone-maintenance-field-wide,
+.standalone-maintenance-remember { grid-column: 1 / -1; }
+.standalone-maintenance-remember {
+    display: flex !important;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-light);
+    cursor: pointer;
+}
+.standalone-maintenance-remember input { width: 17px; min-height: 17px; accent-color: var(--primary); }
+.standalone-maintenance-submit {
+    min-height: 52px;
+    border: 0;
+    border-radius: 12px;
+    background: #218c55;
+    color: #fff;
+    font: inherit;
+    font-size: .88rem;
+    font-weight: 900;
+    cursor: pointer;
+}
+.standalone-maintenance-nav { display: none; }
+@media (max-width: 900px) {
+    .standalone-maintenance-nav { display: grid; }
+}
+@media (max-width: 600px) {
+    .standalone-maintenance-main { margin-top: 10px; padding: 0 10px; }
+    .standalone-maintenance-topbar { min-height: 56px; padding: 6px 10px; }
+    .standalone-maintenance-intro { grid-template-columns: 58px minmax(0, 1fr); padding: 12px; }
+    .standalone-maintenance-icon { width: 58px; height: 58px; border-radius: 14px; font-size: 1.35rem; }
+    .standalone-maintenance-grid { grid-template-columns: minmax(0, 1fr); }
+    .standalone-maintenance-field-wide,
+    .standalone-maintenance-remember { grid-column: auto; }
+}
+
+/* صف نقل سريع بديل للاقتراحات المعطلة في السلة */
+.standalone-cart-actions {
+    grid-area: recommendations;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: var(--card-bg);
+}
+.standalone-cart-actions h2 { margin: 0 0 9px; font-size: .92rem; }
+.standalone-cart-actions-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+.standalone-cart-actions-grid a,
+.standalone-cart-actions-grid button {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    font-size: .78rem;
+    font-weight: 900;
+    text-decoration: none;
+    cursor: pointer;
+}
+.standalone-cart-actions-grid button { color: #b34b4b; }
+
 .academy-category-chip { position: relative; }
 
 /* صف أقسام الأكاديمية مطابق لصف أقسام المتجر */

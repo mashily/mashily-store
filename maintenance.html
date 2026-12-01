@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>طلب صيانة | متجر مشالى</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#f7f9f8">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="standalone-maintenance-page">
+    <header class="market-header standalone-maintenance-header">
+        <div class="standalone-maintenance-topbar">
+            <a href="index.html" class="standalone-maintenance-back" aria-label="العودة إلى المتجر">
+                <i class="fas fa-arrow-right" aria-hidden="true"></i>
+            </a>
+            <h1><i class="fas fa-screwdriver-wrench" aria-hidden="true"></i> طلب صيانة</h1>
+        </div>
+    </header>
+
+    <main class="standalone-maintenance-main">
+        <section class="standalone-maintenance-intro" aria-labelledby="maintenance-page-title">
+            <div class="standalone-maintenance-icon">
+                <i class="fas fa-laptop-medical" aria-hidden="true"></i>
+            </div>
+            <div>
+                <span>فنيون لخدمات الإلكترونيات</span>
+                <h2 id="maintenance-page-title">أرسل بيانات جهازك والعطل</h2>
+                <p id="maintenance-page-intro">سيتواصل فريق الصيانة معك لتأكيد نوع المشكلة والخطوات والتكلفة.</p>
+            </div>
+        </section>
+
+        <form id="standalone-maintenance-form" class="standalone-maintenance-form" onsubmit="submitStandaloneMaintenance(event)">
+            <section class="standalone-maintenance-panel" aria-labelledby="maintenance-device-heading">
+                <h2 id="maintenance-device-heading"><span>1</span> بيانات الجهاز</h2>
+                <div class="standalone-maintenance-grid">
+                    <label>نوع الجهاز
+                        <input type="text" name="device" required maxlength="100" placeholder="مثال: لابتوب، تلفزيون، موبايل">
+                    </label>
+                    <label>الماركة والموديل
+                        <input type="text" name="model" maxlength="120" placeholder="إن أمكن">
+                    </label>
+                    <label class="standalone-maintenance-field-wide">الخدمة المطلوبة
+                        <select name="service" id="standalone-maintenance-service" required></select>
+                    </label>
+                    <label class="standalone-maintenance-field-wide">المنطقة
+                        <input type="text" name="area" id="standalone-maintenance-area" list="standalone-maintenance-areas" maxlength="120" required placeholder="اكتب محافظتك أو منطقتك">
+                    </label>
+                    <datalist id="standalone-maintenance-areas"></datalist>
+                    <label class="standalone-maintenance-field-wide">وصف العطل
+                        <textarea name="issue" rows="5" required maxlength="1000" placeholder="اشرح المشكلة ومتى بدأت، وأي رسالة خطأ ظهرت"></textarea>
+                    </label>
+                </div>
+            </section>
+
+            <section class="standalone-maintenance-panel" aria-labelledby="maintenance-customer-heading">
+                <h2 id="maintenance-customer-heading"><span>2</span> بيانات التواصل</h2>
+                <div class="standalone-maintenance-grid">
+                    <label>الاسم الكامل
+                        <input type="text" name="name" data-customer-field="name" autocomplete="name" required maxlength="100">
+                    </label>
+                    <label>رقم الهاتف
+                        <input type="tel" name="phone" data-customer-field="phone" autocomplete="tel" inputmode="tel" required maxlength="25">
+                    </label>
+                    <label class="standalone-maintenance-field-wide">العنوان بالتفصيل
+                        <textarea name="address" data-customer-field="address" autocomplete="street-address" rows="3" required maxlength="500" placeholder="الشارع، رقم العقار، علامة مميزة"></textarea>
+                    </label>
+                    <label class="standalone-maintenance-remember">
+                        <input type="checkbox" data-remember-customer>
+                        تذكر بياناتي على هذا الجهاز
+                    </label>
+                </div>
+            </section>
+
+            <button class="standalone-maintenance-submit" type="submit">
+                <i class="fab fa-whatsapp" aria-hidden="true"></i>
+                إرسال طلب الصيانة عبر واتساب
+            </button>
+        </form>
+    </main>
+
+    <nav class="mobile-bottom-nav standalone-maintenance-nav" aria-label="تنقل المتجر">
+        <button class="mobile-nav-item" type="button" onclick="window.location.href='index.html#offers'">
+            <i class="fas fa-fire" aria-hidden="true"></i><span>التخفيضات</span>
+        </button>
+        <button class="mobile-nav-item" type="button" onclick="window.location.href='cart.html'">
+            <i class="fas fa-shopping-basket" aria-hidden="true"></i><span>السلة</span>
+        </button>
+        <button class="mobile-nav-store" type="button" onclick="window.location.href='index.html'">
+            <span class="mobile-nav-store-ring"><img class="store-brand-logo" src="logo.png" alt="متجر مشالى"></span>
+            <span>الرئيسية</span>
+        </button>
+        <button class="mobile-nav-item active" type="button" aria-current="page" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+            <i class="fas fa-screwdriver-wrench" aria-hidden="true"></i><span>الصيانة</span>
+        </button>
+        <button class="mobile-nav-item" type="button" onclick="window.location.href='academy.html'">
+            <i class="fas fa-play-circle" aria-hidden="true"></i><span>الفيديوهات</span>
+        </button>
+    </nav>
+
+    <script src="xlsx.full.min.js"></script>
+    <script src="excel-loader.js"></script>
+    <script src="script.js"></script>
+    <script>
+        window.addEventListener('load', async function() {
+            await init();
+            initializeStandaloneMaintenance();
+            hideAppSplash();
+        });
+    </script>
+</body>
+</html>

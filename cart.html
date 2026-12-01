@@ -34,11 +34,18 @@
             <div id="standalone-cart-items" class="standalone-cart-items"></div>
         </section>
 
-        <section class="standalone-recommendations" aria-labelledby="standalone-recommendations-title">
-            <div class="standalone-cart-panel-heading">
-                <h2 id="standalone-recommendations-title">قد يعجبك أيضًا</h2>
+        <section class="standalone-cart-actions" aria-labelledby="standalone-cart-actions-title">
+            <h2 id="standalone-cart-actions-title">إجراءات سريعة</h2>
+            <div class="standalone-cart-actions-grid">
+                <a href="index.html">
+                    <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                    متابعة التسوق
+                </a>
+                <button type="button" onclick="clearStandaloneCart()">
+                    <i class="fas fa-trash" aria-hidden="true"></i>
+                    إفراغ السلة
+                </button>
             </div>
-            <div id="standalone-recommendations-grid" class="standalone-recommendations-grid"></div>
         </section>
 
         <aside class="standalone-cart-summary" aria-labelledby="standalone-cart-summary-title">
@@ -110,7 +117,7 @@
             <span class="mobile-nav-store-ring"><img class="store-brand-logo" src="logo.png" alt="متجر مشالى"></span>
             <span>الرئيسية</span>
         </button>
-        <button class="mobile-nav-item" type="button" onclick="window.location.href='index.html#maintenance'">
+        <button class="mobile-nav-item" type="button" onclick="window.location.href='maintenance.html'">
             <i class="fas fa-screwdriver-wrench" aria-hidden="true"></i><span>الصيانة</span>
         </button>
         <button class="mobile-nav-item" type="button" onclick="window.location.href='academy.html'">

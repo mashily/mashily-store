@@ -362,7 +362,45 @@ function submitMaintenanceRequest(event) {
         store_url: getStoreUrl()
     });
     window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
-    closeStoreForm('maintenance-request-dialog');
+    const oldDialog = document.getElementById('maintenance-request-dialog');
+    if (oldDialog && oldDialog.open) closeStoreForm('maintenance-request-dialog');
+}
+
+function initializeStandaloneMaintenance() {
+    const settings = JSON.parse(localStorage.getItem('storeSettings') || '{}');
+    initializeCustomerContactForms();
+    const intro = document.getElementById('maintenance-page-intro');
+    if (intro) intro.textContent = String(settings.maintenance_intro || 'سيتواصل فريق الصيانة معك لتأكيد نوع المشكلة والخطوات والتكلفة.').trim();
+    const serviceSelect = document.getElementById('standalone-maintenance-service');
+    if (serviceSelect) {
+        const services = getEnabledMaintenanceServices();
+        serviceSelect.replaceChildren();
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = 'اختر الخدمة المطلوبة';
+        serviceSelect.appendChild(placeholder);
+        const entries = services.length ? services : [{title: 'صيانة عامة', description: ''}];
+        entries.forEach(service => {
+            const option = document.createElement('option');
+            option.value = String(service.title || '').trim();
+            option.textContent = service.description ? `${service.title} — ${service.description}` : service.title;
+            serviceSelect.appendChild(option);
+        });
+    }
+    const areas = String(settings.maintenance_areas || '').split(/[|,\r\n]+/).map(area => area.trim()).filter(Boolean);
+    const areaList = document.getElementById('standalone-maintenance-areas');
+    if (areaList) {
+        areaList.replaceChildren(...areas.map(area => {
+            const option = document.createElement('option');
+            option.value = area;
+            return option;
+        }));
+    }
+}
+
+function submitStandaloneMaintenance(event) {
+    event.preventDefault();
+    submitMaintenanceRequest(event);
 }
 
 function renderMaintenanceButton(settings = {}) {
@@ -816,6 +854,23 @@ function applySiteBranding(settings) {
 }
 
 function init() {
+    if (document.getElementById('standalone-maintenance-form')) {
+        if (!storeInitializationPromise) {
+            storeInitializationPromise = refreshStoreData().then(updated => {
+                const settings = JSON.parse(localStorage.getItem('storeSettings') || '{}');
+                applySiteBranding(settings);
+                applyPaymentSettings(settings);
+                applyStoreTextSettings(settings);
+                initializeStandaloneMaintenance();
+                return updated;
+            }).catch(error => {
+                console.warn('تعذر تحديث بيانات الصيانة من الإكسيل.', error);
+                initializeStandaloneMaintenance();
+                return false;
+            });
+        }
+        return storeInitializationPromise;
+    }
     if (document.getElementById('standalone-cart-items')) {
         if (!storeInitializationPromise) {
             products = JSON.parse(localStorage.getItem('storeProducts')) || [];
@@ -3349,7 +3404,7 @@ function handleStoreDeepLink() {
     } else if (hash === '#cart' || hash === '#cart-sidebar') {
         toggleCart(true);
     } else if (hash === '#maintenance') {
-        openMaintenanceRequest();
+        window.location.href = 'maintenance.html';
         setMobileNavActive('maintenance');
     } else if (hash === '#categories' || hash === '#product-cats') {
         navigateMobileSection('categories');
