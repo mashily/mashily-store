@@ -2,7 +2,7 @@
   "name": "متجر مشالى | الإلكترونيات",
   "short_name": "مشالى",
   "description": "متجر مشالى للإلكترونيات والفيديوهات التعليمية",
-  "start_url": "./index.html",
+  "start_url": "./reels.html",
   "scope": "./",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],

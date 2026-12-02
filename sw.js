@@ -2,12 +2,13 @@
    sw.js - Service Worker لتطبيق متجر مشالى (PWA)
    يخزن الملفات الأساسية مؤقتاً ليعمل التطبيق أونلاين/أوفلاين
    ============================================================ */
-const CACHE_NAME = 'mashily-store-v58';
+const CACHE_NAME = 'mashily-store-v60';
 const CORE_ASSETS = [
   './',
   './index.html',
   './cart.html',
   './maintenance.html',
+  './reels.html',
   './academy.html',
   './install.html',
   './style.css',

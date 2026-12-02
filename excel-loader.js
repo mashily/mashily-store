@@ -247,6 +247,26 @@ async function fetchStoreFromExcel() {
             comments: []
         })).filter(v => v.title);
 
+        // ---- ريلز المتجر (صفحة فيديوهات عمودية مستقلة) ----
+        const reelRows = wb.Sheets['Reels'] ? sheetToObjects(wb.Sheets['Reels']) : [];
+        data.reels = reelRows.map((row, index) => ({
+            id: getFirstValue(row, ['id', 'المعرف']) || `reel-${index + 1}`,
+            title: String(getFirstValue(row, ['العنوان', 'title']) || '').trim(),
+            description: String(getFirstValue(row, ['الوصف', 'description']) || '').trim(),
+            url: String(getFirstValue(row, ['الرابط', 'url', 'video']) || '').trim(),
+            image: String(getFirstValue(row, ['الصورة', 'رابط الصورة', 'thumbnail', 'image']) || '').trim(),
+            category: String(getFirstValue(row, ['النوع', 'القسم', 'category']) || 'عرض').trim(),
+            productId: String(getFirstValue(row, ['المنتج المرتبط', 'معرف المنتج', 'product_id']) || '').trim(),
+            productName: String(getFirstValue(row, ['اسم المنتج', 'product_name']) || '').trim(),
+            actionText: String(getFirstValue(row, ['نص الزر', 'action_text', 'button_text']) || 'عرض المنتج').trim(),
+            starts: getFirstValue(row, ['يبدأ في', 'البداية', 'starts']),
+            ends: getFirstValue(row, ['ينتهي في', 'النهاية', 'ends']),
+            order: parseNum(getFirstValue(row, ['الترتيب', 'order'])) || index + 1,
+            muted: isMessageActive({فعال: getFirstValue(row, ['صامت افتراضياً', 'muted'])}),
+            active: isMessageActive(row)
+        })).filter(reel => reel.title && reel.url && reel.active)
+          .sort((left, right) => left.order - right.order);
+
         // ---- مسارات الفيديوهات (ورقة اختيارية للتنظيم الواضح) ----
         const trackRows = wb.Sheets['VideoTracks'] ? sheetToObjects(wb.Sheets['VideoTracks']) : [];
         data.videoTracks = trackRows.map((row, index) => ({
@@ -397,6 +417,7 @@ function applyStoreData(data) {
     if (data.categories) localStorage.setItem('storeCategories', JSON.stringify(data.categories));
     if (data.categoryImages) localStorage.setItem('storeCategoryImages', JSON.stringify(data.categoryImages));
     if (data.videos) localStorage.setItem('academyVideos', JSON.stringify(data.videos));
+    if (data.reels) localStorage.setItem('storeReels', JSON.stringify(data.reels));
     if (data.videoTracks) localStorage.setItem('academyVideoTracks', JSON.stringify(data.videoTracks));
     if (data.accessCodes) localStorage.setItem('academyAccessCodes', JSON.stringify(data.accessCodes));
     if (data.coupons) localStorage.setItem('storeCoupons', JSON.stringify(data.coupons));
@@ -421,6 +442,7 @@ function buildStoreWorkbook() {
     const categories = JSON.parse(localStorage.getItem('storeCategories')) || [];
     const categoryImages = JSON.parse(localStorage.getItem('storeCategoryImages')) || {};
     const videos = JSON.parse(localStorage.getItem('academyVideos')) || [];
+    const reels = JSON.parse(localStorage.getItem('storeReels')) || [];
     const videoTracks = JSON.parse(localStorage.getItem('academyVideoTracks')) || [];
     const accessCodes = JSON.parse(localStorage.getItem('academyAccessCodes')) || [];
     const coupons = JSON.parse(localStorage.getItem('storeCoupons')) || [];
@@ -499,6 +521,28 @@ function buildStoreWorkbook() {
         'فعال': track.active === false ? 'لا' : 'نعم'
     }));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(trackRows, {header: ['الاسم', 'الوصف', 'الصورة', 'الأيقونة', 'الترتيب', 'فعال']}), 'VideoTracks');
+
+    const reelRows = reels.map(reel => ({
+        'المعرف': reel.id,
+        'العنوان': reel.title,
+        'الوصف': reel.description || '',
+        'الرابط': reel.url,
+        'الصورة': reel.image || '',
+        'النوع': reel.category || 'عرض',
+        'المنتج المرتبط': reel.productId || '',
+        'اسم المنتج': reel.productName || '',
+        'نص الزر': reel.actionText || 'عرض المنتج',
+        'يبدأ في': reel.starts || '',
+        'ينتهي في': reel.ends || '',
+        'الترتيب': reel.order || 1,
+        'صامت افتراضياً': reel.muted === false ? 'لا' : 'نعم',
+        'فعال': reel.active === false ? 'لا' : 'نعم'
+    }));
+    const reelHeaders = ['المعرف','العنوان','الوصف','الرابط','الصورة','النوع','المنتج المرتبط','اسم المنتج','نص الزر','يبدأ في','ينتهي في','الترتيب','صامت افتراضياً','فعال'];
+    XLSX.utils.book_append_sheet(wb,
+        reelRows.length ? XLSX.utils.json_to_sheet(reelRows, {header: reelHeaders}) : XLSX.utils.aoa_to_sheet([reelHeaders]),
+        'Reels'
+    );
 
     // الأكواد التجريبية لفتح كل الفيديوهات المدفوعة على الجهاز نفسه.
     const codeRows = accessCodes.map(item => ({
@@ -580,6 +624,7 @@ function buildStoreWorkbook() {
         { 'المفتاح': 'bottom_nav_cart_label', 'القيمة': settings.bottom_nav_cart_label || 'السلة', 'الوصف': 'اسم زر السلة في الشريط السفلي' },
         { 'المفتاح': 'bottom_nav_maintenance_label', 'القيمة': settings.bottom_nav_maintenance_label || 'الصيانة', 'الوصف': 'اسم زر طلب الصيانة في الشريط السفلي' },
         { 'المفتاح': 'bottom_nav_videos_label', 'القيمة': settings.bottom_nav_videos_label || 'الفيديوهات', 'الوصف': 'اسم زر الفيديوهات في الشريط السفلي' },
+        { 'المفتاح': 'bottom_nav_reels_label', 'القيمة': settings.bottom_nav_reels_label || 'الريلز', 'الوصف': 'اسم زر ريلز المتجر في الشريط السفلي؛ يفتح بوابة الريلز عند تشغيل التطبيق' },
         { 'المفتاح': 'bottom_nav_active_color', 'القيمة': settings.bottom_nav_active_color || '', 'الوصف': 'لون زر التنقل النشط بصيغة HEX؛ اتركه فارغاً لاستخدام لون الثيم' },
         { 'المفتاح': 'onesignal_enabled', 'القيمة': settings.onesignal_enabled || 'لا', 'الوصف': 'تفعيل إشعارات OneSignal في الويب؛ نعم أو لا' },
         { 'المفتاح': 'onesignal_app_id', 'القيمة': settings.onesignal_app_id || '', 'الوصف': 'App ID الخاص بتطبيق OneSignal (يُعطى من لوحة OneSignal ولا يعد سرًا)' },
@@ -751,7 +796,7 @@ function getSiteManifestBase64() {
         name: settings.app_name || settings.site_name || 'متجر مشالى | الإلكترونيات',
         short_name: settings.short_name || settings.brand_name || 'مشالى',
         description: settings.site_description || 'متجر الإلكترونيات والفيديوهات التعليمية',
-        start_url: './index.html',
+        start_url: './reels.html',
         scope: './',
         display: 'standalone',
         display_override: ['standalone', 'minimal-ui'],

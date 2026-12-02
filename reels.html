@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>ريلز متجر مشالى</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#101312">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="reels-page">
+    <div id="reels-header" class="reels-header">
+        <a href="index.html" class="reels-home-link" aria-label="فتح المتجر">
+            <i class="fas fa-store" aria-hidden="true"></i>
+            <span>المتجر</span>
+        </a>
+        <strong>ريلز مشالى</strong>
+        <button type="button" class="reels-sound-button" onclick="toggleAllReelsSound()" aria-label="تشغيل الصوت">
+            <i class="fas fa-volume-mute" aria-hidden="true"></i>
+        </button>
+    </div>
+
+    <main id="reels-feed" class="reels-feed" aria-label="فيديوهات ريلز المتجر">
+        <div class="reels-loading">
+            <i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i>
+            <span>جاري تحميل الريلز...</span>
+        </div>
+    </main>
+
+    <nav class="mobile-bottom-nav reels-bottom-nav" aria-label="تنقل المتجر">
+        <button class="mobile-nav-item active" type="button" aria-current="page" onclick="scrollTo({top:0,behavior:'smooth'})">
+            <i class="fas fa-clapperboard" aria-hidden="true"></i><span>الريلز</span>
+        </button>
+        <button class="mobile-nav-item" type="button" onclick="window.location.href='cart.html'">
+            <i class="fas fa-shopping-basket" aria-hidden="true"></i><span>السلة</span>
+        </button>
+        <button class="mobile-nav-store" type="button" onclick="window.location.href='index.html'">
+            <span class="mobile-nav-store-ring"><img class="store-brand-logo" src="logo.png" alt="متجر مشالى"></span>
+            <span>الرئيسية</span>
+        </button>
+        <button class="mobile-nav-item" type="button" onclick="window.location.href='maintenance.html'">
+            <i class="fas fa-screwdriver-wrench" aria-hidden="true"></i><span>الصيانة</span>
+        </button>
+        <button class="mobile-nav-item" type="button" onclick="window.location.href='academy.html'">
+            <i class="fas fa-play-circle" aria-hidden="true"></i><span>الفيديوهات</span>
+        </button>
+    </nav>
+
+    <script src="xlsx.full.min.js"></script>
+    <script src="excel-loader.js"></script>
+    <script src="script.js"></script>
+    <script>
+        window.addEventListener('load', async function() {
+            await init();
+            initializeReelsPage();
+        });
+    </script>
+</body>
+</html>

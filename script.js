@@ -853,7 +853,173 @@ function applySiteBranding(settings) {
     initializeOneSignalPush(settings);
 }
 
+let reelsMuted = true;
+let activeReelId = '';
+
+function isReelActive(reel) {
+    if (!reel || reel.active === false) return false;
+    const now = Date.now();
+    const starts = reel.starts ? parseOfferDate(reel.starts, false) : NaN;
+    const ends = reel.ends ? parseOfferDate(reel.ends, true) : NaN;
+    if (reel.starts && !Number.isFinite(starts)) return false;
+    if (reel.ends && !Number.isFinite(ends)) return false;
+    return (!Number.isFinite(starts) || starts <= now) && (!Number.isFinite(ends) || ends >= now);
+}
+
+function getReelProduct(reel) {
+    if (!reel) return null;
+    const id = String(reel.productId || '').trim();
+    const name = String(reel.productName || '').trim();
+    if (id) {
+        const byId = products.find(product => String(product.id) === id);
+        if (byId) return byId;
+    }
+    if (name) return products.find(product => String(product.name).trim() === name) || null;
+    return null;
+}
+
+function getReelVideoMarkup(reel) {
+    const poster = reel.image ? getCampaignUrl(reel.image) : '';
+    let source = String(reel.url || '').trim();
+    const driveFileMatch = source.match(/(?:drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([^/?&#]+))/i);
+    if (driveFileMatch && driveFileMatch[1]) {
+        source = `https://drive.google.com/uc?export=download&id=${encodeURIComponent(driveFileMatch[1])}`;
+    }
+    if (/\.mp4(?:$|[?#])/i.test(source) || /\.(webm|ogg)(?:$|[?#])/i.test(source)) {
+        return `<video class="reel-video" muted preload="metadata" loop playsinline poster="${escapeAcademyHtml(poster)}">
+            <source src="${escapeAcademyHtml(source)}">
+        </video>`;
+    }
+    const youtube = getProductVideoSource(source);
+    if (youtube.type === 'youtube') {
+        return `<div class="reel-youtube"><iframe title="${escapeAcademyHtml(reel.title)}" src="${escapeAcademyHtml(youtube.src)}&controls=1&mute=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`;
+    }
+    return `<div class="reel-invalid"><i class="fas fa-video-slash"></i><span>الرابط غير مدعوم حالياً</span></div>`;
+}
+
+function initializeReelsPage() {
+    const feed = document.getElementById('reels-feed');
+    if (!feed) return;
+    let reels = JSON.parse(localStorage.getItem('storeReels') || '[]').filter(isReelActive);
+    if (!reels.length) {
+        feed.innerHTML = `<div class="reels-empty"><i class="fas fa-clapperboard"></i><h1>لا توجد ريلز متاحة الآن</h1><p>أضف روابط الفيديو إلى ورقة Reels في الإكسيل.</p><a href="index.html">العودة إلى المتجر</a></div>`;
+        return;
+    }
+    const savedId = sessionStorage.getItem('mashily_active_reel_id');
+    const startIndex = Math.max(0, reels.findIndex(reel => String(reel.id) === savedId));
+    feed.innerHTML = reels.map((reel, index) => {
+        const product = getReelProduct(reel);
+        const productMarkup = product ? `
+            <button type="button" class="reel-product-card" onclick="addReelProduct(${JSON.stringify(String(product.id))})">
+                <img src="${escapeAcademyHtml(getProductImageSource(product.image))}" alt="" onerror="this.onerror=null;this.src='images/default.svg'">
+                <span><strong>${escapeAcademyHtml(product.name)}</strong><b>${Number(product.price || 0).toLocaleString('ar-EG')} ${getCurrencyLabel()}</b></span>
+                <i class="fas fa-cart-plus" aria-hidden="true"></i>
+            </button>` : '';
+        return `<article class="reel-item" data-reel-id="${escapeAcademyHtml(reel.id)}">
+            ${getReelVideoMarkup(reel)}
+            <div class="reel-shade"></div>
+            <div class="reel-side-actions">
+                <button type="button" onclick="toggleReelLike(${JSON.stringify(String(reel.id))})" aria-label="إعجاب"><i class="far fa-heart"></i><span data-reel-likes="${escapeAcademyHtml(reel.id)}">0</span></button>
+                <button type="button" onclick="shareReel(${JSON.stringify(String(reel.id))})" aria-label="مشاركة"><i class="fab fa-whatsapp"></i><span>شارك</span></button>
+            </div>
+            <div class="reel-caption">
+                <span class="reel-category">${escapeAcademyHtml(reel.category || 'عرض')}</span>
+                <h1>${escapeAcademyHtml(reel.title)}</h1>
+                ${reel.description ? `<p>${escapeAcademyHtml(reel.description)}</p>` : ''}
+                ${productMarkup}
+            </div>
+        </article>`;
+    }).join('');
+
+    setupReelObserver();
+    window.setTimeout(() => {
+        const item = feed.querySelectorAll('.reel-item')[startIndex];
+        if (item) item.scrollIntoView({block: 'start'});
+    }, 50);
+}
+
+function setupReelObserver() {
+    const feed = document.getElementById('reels-feed');
+    if (!feed) return;
+    const items = Array.from(feed.querySelectorAll('.reel-item'));
+    if (!('IntersectionObserver' in window)) {
+        if (items[0]) activateReelItem(items[0]);
+        return;
+    }
+    const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting && entry.intersectionRatio >= 0.72) activateReelItem(entry.target);
+        });
+    }, {root: feed, threshold: [0.72]});
+    items.forEach(item => observer.observe(item));
+}
+
+function activateReelItem(item) {
+    if (!item) return;
+    const feed = document.getElementById('reels-feed');
+    if (!feed) return;
+    feed.querySelectorAll('.reel-item').forEach(other => {
+        const video = other.querySelector('video');
+        if (video && other !== item) {
+            video.pause();
+            video.currentTime = Math.min(video.currentTime, Math.max(0, video.duration || 0));
+        }
+    });
+    activeReelId = item.dataset.reelId || '';
+    sessionStorage.setItem('mashily_active_reel_id', activeReelId);
+    const video = item.querySelector('video');
+    if (video) {
+        video.muted = reelsMuted;
+        video.play().catch(() => {});
+    }
+}
+
+function toggleAllReelsSound() {
+    reelsMuted = !reelsMuted;
+    document.querySelectorAll('.reel-item video').forEach(video => video.muted = reelsMuted);
+    const button = document.querySelector('.reels-sound-button');
+    if (button) {
+        button.innerHTML = `<i class="fas ${reelsMuted ? 'fa-volume-mute' : 'fa-volume-up'}" aria-hidden="true"></i>`;
+        button.setAttribute('aria-label', reelsMuted ? 'تشغيل الصوت' : 'كتم الصوت');
+    }
+}
+
+function toggleReelLike(id) {
+    const key = `reel_like_${id}`;
+    const liked = localStorage.getItem(key) === '1';
+    localStorage.setItem(key, liked ? '0' : '1');
+    const count = localStorage.getItem(key) === '1' ? 1 : 0;
+    document.querySelectorAll(`[data-reel-likes="${CSS.escape(String(id))}"]`).forEach(element => element.textContent = String(count));
+}
+
+function addReelProduct(id) {
+    addToCart(id);
+}
+
+function shareReel(id) {
+    const reels = JSON.parse(localStorage.getItem('storeReels') || '[]');
+    const reel = reels.find(item => String(item.id) === String(id));
+    if (!reel) return;
+    const url = `${getStoreUrl().replace(/\/$/, '')}/reels.html#${encodeURIComponent(id)}`;
+    const text = `${reel.title}\n${reel.description || ''}\n${url}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+}
+
 function init() {
+    if (document.getElementById('reels-feed')) {
+        if (!storeInitializationPromise) {
+            storeInitializationPromise = refreshStoreData().then(updated => {
+                products = JSON.parse(localStorage.getItem('storeProducts')) || [];
+                initializeReelsPage();
+                return updated;
+            }).catch(error => {
+                console.warn('تعذر تحديث الريلز من الإكسيل.', error);
+                initializeReelsPage();
+                return false;
+            });
+        }
+        return storeInitializationPromise;
+    }
     if (document.getElementById('standalone-maintenance-form')) {
         if (!storeInitializationPromise) {
             storeInitializationPromise = refreshStoreData().then(updated => {
@@ -3423,12 +3589,15 @@ function applyMobileBottomNavigation(settings = {}) {
 
     const labels = {
         offers: settings.bottom_nav_offers_label || 'التخفيضات',
+        reels: settings.bottom_nav_reels_label || 'الريلز',
         cart: settings.bottom_nav_cart_label || 'السلة',
         home: settings.bottom_nav_home_label || settings.bottom_nav_store_label || 'الرئيسية',
         maintenance: settings.bottom_nav_maintenance_label || 'الصيانة',
         videos: settings.bottom_nav_videos_label || 'الفيديوهات'
     };
     const labelsBySelector = [
+        ['#mobile-nav-reels-label', labels.reels],
+        ['#academy-mobile-reels-label', labels.reels],
         ['#mobile-nav-offers-label', labels.offers],
         ['#academy-mobile-offers-label', labels.offers],
         ['#mobile-nav-cart-label', labels.cart],
@@ -4394,6 +4563,10 @@ function academyCodeCoversVideo(item, video) {
     if (!item || !video) return true;
     const scope = Array.isArray(item.videoScope) ? item.videoScope.map(String) : [];
     if (scope.length) {
+        const allScope = scope.some(value =>
+            ['الكل', 'كل الفيديوهات', 'كل الفيديو', 'all', '*'].includes(value.trim().toLowerCase())
+        );
+        if (allScope) return true;
         const videoId = String(video.id);
         const videoTitle = String(video.title || '').trim();
         return scope.some(value =>

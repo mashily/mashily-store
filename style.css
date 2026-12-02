@@ -4139,6 +4139,255 @@ button, a { touch-action: manipulation; }
     .academy-hero .academy-video-icon { width: 46px; height: 46px; }
 }
 
+/* صفحة الريلز العمودية */
+body.reels-page {
+    height: 100dvh;
+    overflow: hidden;
+    padding: 0;
+    background: #0d0f0e;
+    color: #fff;
+}
+.reels-header {
+    position: fixed;
+    z-index: 7000;
+    top: 0;
+    right: 0;
+    left: 0;
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr) 92px;
+    align-items: center;
+    min-height: calc(58px + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) 10px 0;
+    background: linear-gradient(180deg, rgba(0,0,0,.62), transparent);
+    text-align: center;
+}
+.reels-header strong {
+    grid-column: 2;
+    font-size: .92rem;
+    text-shadow: 0 2px 8px #000;
+}
+.reels-home-link {
+    grid-column: 1;
+    justify-self: start;
+    display: inline-flex;
+    min-height: 38px;
+    align-items: center;
+    gap: 6px;
+    padding: 0 10px;
+    border: 1px solid rgba(255,255,255,.18);
+    border-radius: 10px;
+    background: rgba(0,0,0,.28);
+    color: #fff;
+    font-size: .75rem;
+    font-weight: 900;
+    text-decoration: none;
+    backdrop-filter: blur(8px);
+}
+.reels-sound-button {
+    grid-column: 3;
+    justify-self: end;
+    width: 38px;
+    height: 38px;
+    border: 1px solid rgba(255,255,255,.18);
+    border-radius: 50%;
+    background: rgba(0,0,0,.28);
+    color: #fff;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+}
+.reels-feed {
+    height: 100dvh;
+    overflow-y: auto;
+    scroll-snap-type: y mandatory;
+    overscroll-behavior-y: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+.reels-feed::-webkit-scrollbar { display: none; }
+.reel-item {
+    position: relative;
+    width: 100%;
+    height: 100dvh;
+    min-height: 100dvh;
+    overflow: hidden;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    background: #090b0a;
+}
+.reel-video,
+.reel-youtube,
+.reel-youtube iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+.reel-video {
+    object-fit: contain;
+    background: #090b0a;
+}
+.reel-youtube iframe { object-fit: cover; }
+.reel-shade {
+    position: absolute;
+    inset: 40% 0 0;
+    background: linear-gradient(180deg, transparent, rgba(0,0,0,.72));
+    pointer-events: none;
+}
+.reel-side-actions {
+    position: absolute;
+    z-index: 3;
+    right: 12px;
+    bottom: calc(104px + env(safe-area-inset-bottom));
+    display: grid;
+    gap: 12px;
+}
+.reel-side-actions button {
+    display: grid;
+    min-width: 48px;
+    place-items: center;
+    gap: 3px;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    font: inherit;
+    font-size: .68rem;
+    text-shadow: 0 2px 7px #000;
+    cursor: pointer;
+}
+.reel-side-actions button i {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border: 1px solid rgba(255,255,255,.18);
+    border-radius: 50%;
+    background: rgba(0,0,0,.38);
+    font-size: 1.15rem;
+}
+.reel-caption {
+    position: absolute;
+    z-index: 3;
+    right: 12px;
+    bottom: calc(104px + env(safe-area-inset-bottom));
+    width: calc(100% - 88px);
+    max-width: 520px;
+    text-shadow: 0 2px 8px #000;
+}
+.reel-category {
+    display: inline-flex;
+    min-height: 26px;
+    align-items: center;
+    padding: 0 9px;
+    border-radius: 999px;
+    background: rgba(0,0,0,.42);
+    border: 1px solid rgba(255,255,255,.14);
+    font-size: .68rem;
+    font-weight: 900;
+}
+.reel-caption h1 {
+    margin: 7px 0 4px;
+    font-size: 1.05rem;
+    line-height: 1.35;
+}
+.reel-caption p {
+    margin: 0 0 8px;
+    font-size: .78rem;
+    line-height: 1.55;
+}
+.reel-product-card {
+    display: grid;
+    grid-template-columns: 54px minmax(0, 1fr) 42px;
+    align-items: center;
+    gap: 8px;
+    width: min(360px, 100%);
+    min-height: 64px;
+    padding: 6px;
+    border: 1px solid rgba(255,255,255,.2);
+    border-radius: 12px;
+    background: rgba(15,20,17,.82);
+    color: #fff;
+    font: inherit;
+    text-align: right;
+    backdrop-filter: blur(10px);
+    cursor: pointer;
+}
+.reel-product-card img {
+    width: 54px;
+    height: 54px;
+    border-radius: 8px;
+    object-fit: contain;
+    background: #fff;
+}
+.reel-product-card span { display: grid; gap: 3px; min-width: 0; }
+.reel-product-card strong,
+.reel-product-card b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reel-product-card strong { font-size: .74rem; }
+.reel-product-card b { color: #9ee5bd; font-size: .76rem; }
+.reel-product-card > i {
+    display: grid;
+    width: 38px;
+    height: 38px;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--primary);
+}
+.reel-invalid {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    gap: 8px;
+    text-align: center;
+    color: #fff;
+}
+.reels-loading,
+.reels-empty {
+    height: 100dvh;
+    display: grid;
+    place-content: center;
+    gap: 10px;
+    text-align: center;
+}
+.reels-empty i { color: var(--primary); font-size: 3rem; }
+.reels-empty h1 { margin: 4px 0 0; font-size: 1.15rem; }
+.reels-empty p { margin: 0; color: #b7c0bb; font-size: .82rem; }
+.reels-empty a {
+    min-height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background: var(--primary);
+    color: #fff;
+    text-decoration: none;
+    font-size: .82rem;
+    font-weight: 900;
+}
+.reels-bottom-nav {
+    z-index: 7100;
+    background: rgba(10,12,11,.82);
+    border-top: 1px solid rgba(255,255,255,.12);
+    backdrop-filter: blur(14px);
+}
+.reels-bottom-nav .mobile-nav-item,
+.reels-bottom-nav .mobile-nav-store { color: #dbe4df; }
+.reels-bottom-nav .mobile-nav-item.active { color: #fff; background: rgba(255,255,255,.09); }
+@media (min-width: 901px) {
+    .reels-feed,
+    .reel-item {
+        max-width: 520px;
+        margin-inline: auto;
+    }
+    .reels-header {
+        max-width: 520px;
+        right: 50%;
+        left: auto;
+        transform: translateX(50%);
+    }
+    .reels-bottom-nav { display: grid; max-width: 520px; right: 50%; left: auto; transform: translateX(50%); border-radius: 18px 18px 0 0; }
+}
+
 /* الإبقاء على قوائم المتجر والفيديوهات فقط دون مقدمة ترحيبية */
 #store-hero,
 .store-hero,
