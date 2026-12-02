@@ -882,11 +882,12 @@ function getReelVideoMarkup(reel) {
     const poster = reel.image ? getCampaignUrl(reel.image) : '';
     let source = String(reel.url || '').trim();
     const driveFileMatch = source.match(/(?:drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([^/?&#]+))/i);
+    const isDriveVideo = Boolean(driveFileMatch && driveFileMatch[1]);
     if (driveFileMatch && driveFileMatch[1]) {
         source = `https://drive.google.com/uc?export=download&id=${encodeURIComponent(driveFileMatch[1])}`;
     }
-    if (/\.mp4(?:$|[?#])/i.test(source) || /\.(webm|ogg)(?:$|[?#])/i.test(source)) {
-        return `<video class="reel-video" muted preload="metadata" loop playsinline poster="${escapeAcademyHtml(poster)}">
+    if (isDriveVideo || /\.mp4(?:$|[?#])/i.test(source) || /\.(webm|ogg)(?:$|[?#])/i.test(source)) {
+        return `<video class="reel-video" muted preload="metadata" loop playsinline tabindex="0" aria-label="اضغط لإيقاف الفيديو أو استئنافه" onclick="toggleReelPlayback(this)" onkeydown="if(event.key===' '||event.key==='Enter'){event.preventDefault();toggleReelPlayback(this)}" poster="${escapeAcademyHtml(poster)}">
             <source src="${escapeAcademyHtml(source)}">
         </video>`;
     }
@@ -910,16 +911,23 @@ function initializeReelsPage() {
     feed.innerHTML = reels.map((reel, index) => {
         const product = getReelProduct(reel);
         const productMarkup = product ? `
-            <button type="button" class="reel-product-card" onclick="addReelProduct(${JSON.stringify(String(product.id))})">
+            <div class="reel-product-card" hidden>
                 <img src="${escapeAcademyHtml(getProductImageSource(product.image))}" alt="" onerror="this.onerror=null;this.src='images/default.svg'">
                 <span><strong>${escapeAcademyHtml(product.name)}</strong><b>${Number(product.price || 0).toLocaleString('ar-EG')} ${getCurrencyLabel()}</b></span>
-                <i class="fas fa-cart-plus" aria-hidden="true"></i>
+                <button type="button" class="reel-product-add" data-product-id="${escapeAcademyHtml(String(product.id))}" onclick="addReelProductFromButton(this)" aria-label="إضافة ${escapeAcademyHtml(product.name)} إلى السلة">
+                    <i class="fas fa-cart-plus" aria-hidden="true"></i><span>${escapeAcademyHtml(reel.actionText || 'أضف للسلة')}</span>
+                </button>
+            </div>` : '';
+        const productActionMarkup = product ? `
+            <button type="button" class="reel-product-toggle" data-product-id="${escapeAcademyHtml(String(product.id))}" aria-label="عرض المنتج" aria-expanded="false" onclick="toggleReelProductCard(this)">
+                <i class="fas fa-tag" aria-hidden="true"></i><span>المنتج</span>
             </button>` : '';
         return `<article class="reel-item" data-reel-id="${escapeAcademyHtml(reel.id)}">
             ${getReelVideoMarkup(reel)}
+            <div class="reel-play-indicator" aria-hidden="true"><i class="fas fa-play"></i></div>
             <div class="reel-shade"></div>
             <div class="reel-side-actions">
-                <button type="button" onclick="toggleReelLike(${JSON.stringify(String(reel.id))})" aria-label="إعجاب"><i class="far fa-heart"></i><span data-reel-likes="${escapeAcademyHtml(reel.id)}">0</span></button>
+                ${productActionMarkup}
                 <button type="button" onclick="shareReel(${JSON.stringify(String(reel.id))})" aria-label="مشاركة"><i class="fab fa-whatsapp"></i><span>شارك</span></button>
             </div>
             <div class="reel-caption">
@@ -970,7 +978,18 @@ function activateReelItem(item) {
     const video = item.querySelector('video');
     if (video) {
         video.muted = reelsMuted;
-        video.play().catch(() => {});
+        video.play().then(() => item.classList.remove('is-paused-by-user')).catch(() => {});
+    }
+}
+
+function toggleReelPlayback(video) {
+    const item = video && video.closest('.reel-item');
+    if (!item || video.tagName !== 'VIDEO') return;
+    if (video.paused) {
+        video.play().then(() => item.classList.remove('is-paused-by-user')).catch(() => {});
+    } else {
+        video.pause();
+        item.classList.add('is-paused-by-user');
     }
 }
 
@@ -984,16 +1003,22 @@ function toggleAllReelsSound() {
     }
 }
 
-function toggleReelLike(id) {
-    const key = `reel_like_${id}`;
-    const liked = localStorage.getItem(key) === '1';
-    localStorage.setItem(key, liked ? '0' : '1');
-    const count = localStorage.getItem(key) === '1' ? 1 : 0;
-    document.querySelectorAll(`[data-reel-likes="${CSS.escape(String(id))}"]`).forEach(element => element.textContent = String(count));
+function toggleReelProductCard(button) {
+    const item = button && button.closest('.reel-item');
+    const card = item && item.querySelector('.reel-product-card');
+    if (!card) return;
+    card.hidden = !card.hidden;
+    button.setAttribute('aria-expanded', String(!card.hidden));
+    button.setAttribute('aria-label', card.hidden ? 'عرض المنتج' : 'إخفاء المنتج');
 }
 
 function addReelProduct(id) {
     addToCart(id);
+}
+
+function addReelProductFromButton(button) {
+    const id = button && button.dataset.productId;
+    if (id) addReelProduct(id);
 }
 
 function shareReel(id) {
@@ -4662,9 +4687,23 @@ function activateAcademyPaidAccess(video = null) {
     return true;
 }
 
+function updateAcademyReelsQuickLinkVisibility() {
+    const link = document.getElementById('academy-reels-quick-link');
+    if (!link) return;
+
+    const isDesktopBrowser = window.matchMedia('(min-width: 769px) and (hover: hover) and (pointer: fine)').matches;
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    const isNativeApp = Boolean(window.__TAURI__ || window.__TAURI_INTERNALS__)
+        || /(^|\.)tauri\.localhost$/i.test(window.location.hostname)
+        || window.location.protocol === 'tauri:';
+    link.hidden = !isDesktopBrowser || isStandalone || isNativeApp;
+}
+
 function initAcademyPage() {
     const grid = document.getElementById('academy-grid');
     if(!grid) return; // لسنا في صفحة الأكاديمية
+    updateAcademyReelsQuickLinkVisibility();
+    window.addEventListener('resize', updateAcademyReelsQuickLinkVisibility, { passive: true });
 
     // عرض تأثير التحميل (Skeleton)
     grid.innerHTML = Array(8).fill(0).map(() => `

@@ -258,7 +258,7 @@ async function fetchStoreFromExcel() {
             category: String(getFirstValue(row, ['النوع', 'القسم', 'category']) || 'عرض').trim(),
             productId: String(getFirstValue(row, ['المنتج المرتبط', 'معرف المنتج', 'product_id']) || '').trim(),
             productName: String(getFirstValue(row, ['اسم المنتج', 'product_name']) || '').trim(),
-            actionText: String(getFirstValue(row, ['نص الزر', 'action_text', 'button_text']) || 'عرض المنتج').trim(),
+            actionText: String(getFirstValue(row, ['نص الزر', 'action_text', 'button_text']) || 'أضف للسلة').trim(),
             starts: getFirstValue(row, ['يبدأ في', 'البداية', 'starts']),
             ends: getFirstValue(row, ['ينتهي في', 'النهاية', 'ends']),
             order: parseNum(getFirstValue(row, ['الترتيب', 'order'])) || index + 1,
