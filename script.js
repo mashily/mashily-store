@@ -880,22 +880,80 @@ function getReelProduct(reel) {
 
 function getReelVideoMarkup(reel) {
     const poster = reel.image ? getCampaignUrl(reel.image) : '';
-    let source = String(reel.url || '').trim();
-    const driveFileMatch = source.match(/(?:drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([^/?&#]+))/i);
-    const isDriveVideo = Boolean(driveFileMatch && driveFileMatch[1]);
-    if (driveFileMatch && driveFileMatch[1]) {
-        source = `https://drive.google.com/uc?export=download&id=${encodeURIComponent(driveFileMatch[1])}`;
-    }
-    if (isDriveVideo || /\.mp4(?:$|[?#])/i.test(source) || /\.(webm|ogg)(?:$|[?#])/i.test(source)) {
+    const source = String(reel.url || '').trim();
+    const provider = getReelProvider(source);
+    if (provider.type === 'file') {
         return `<video class="reel-video" muted preload="metadata" loop playsinline tabindex="0" aria-label="اضغط لإيقاف الفيديو أو استئنافه" onclick="toggleReelPlayback(this)" onkeydown="if(event.key===' '||event.key==='Enter'){event.preventDefault();toggleReelPlayback(this)}" poster="${escapeAcademyHtml(poster)}">
-            <source src="${escapeAcademyHtml(source)}">
+            <source src="${escapeAcademyHtml(provider.src)}">
         </video>`;
     }
-    const youtube = getProductVideoSource(source);
-    if (youtube.type === 'youtube') {
-        return `<div class="reel-youtube"><iframe title="${escapeAcademyHtml(reel.title)}" src="${escapeAcademyHtml(youtube.src)}&controls=1&mute=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`;
+    if (provider.type === 'embed') {
+        return `<div class="reel-embed"><iframe title="${escapeAcademyHtml(reel.title)}" data-reel-src="${escapeAcademyHtml(provider.src)}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen; web-share" allowfullscreen></iframe></div>`;
     }
-    return `<div class="reel-invalid"><i class="fas fa-video-slash"></i><span>الرابط غير مدعوم حالياً</span></div>`;
+    if (provider.type === 'link') {
+        return `<div class="reel-invalid"><i class="fas fa-arrow-up-right-from-square"></i><span>يتعذر تضمين هذا الرابط هنا</span><a href="${escapeAcademyHtml(provider.src)}" target="_blank" rel="noopener noreferrer">مشاهدة على المنصة</a></div>`;
+    }
+    return `<div class="reel-invalid"><i class="fas fa-video-slash"></i><span>الرابط غير صالح؛ أضف رابط فيديو عام أو رابطًا مباشرًا</span></div>`;
+}
+
+function getReelProvider(source) {
+    let url;
+    try {
+        url = new URL(source);
+        if (!['https:', 'http:'].includes(url.protocol)) return {type: 'invalid'};
+    } catch (error) {
+        return {type: 'invalid'};
+    }
+
+    const host = url.hostname.toLowerCase().replace(/^www\./, '');
+    const path = url.pathname;
+    const driveMatch = path.match(/^\/file\/d\/([^/]+)/i);
+    const driveId = host === 'drive.google.com'
+        ? (driveMatch ? driveMatch[1] : url.searchParams.get('id'))
+        : '';
+    if (driveId) {
+        return {type: 'file', src: `https://drive.google.com/uc?export=download&id=${encodeURIComponent(driveId)}`};
+    }
+
+    const youtube = getProductVideoSource(url.href);
+    if (youtube.type === 'youtube') {
+        const embedUrl = new URL(youtube.src);
+        embedUrl.searchParams.set('autoplay', '1');
+        embedUrl.searchParams.set('mute', '1');
+        embedUrl.searchParams.set('controls', '1');
+        return {type: 'embed', src: embedUrl.href};
+    }
+
+    if (host === 'instagram.com' || host === 'm.instagram.com') {
+        const match = path.match(/^\/(?:reel|reels|p|tv)\/([^/]+)/i);
+        if (match) return {type: 'embed', src: `https://www.instagram.com/${path.split('/').filter(Boolean).slice(0, 2).join('/')}/embed/`};
+    }
+
+    if (host === 'facebook.com' || host === 'm.facebook.com' || host === 'web.facebook.com' || host === 'fb.watch') {
+        const embedUrl = new URL('https://www.facebook.com/plugins/video.php');
+        embedUrl.searchParams.set('href', url.href);
+        embedUrl.searchParams.set('show_text', 'false');
+        embedUrl.searchParams.set('autoplay', 'true');
+        return {type: 'embed', src: embedUrl.href};
+    }
+
+    if (host === 'x.com' || host === 'twitter.com' || host === 'mobile.twitter.com') {
+        const match = path.match(/\/status\/(\d+)/i);
+        if (match) return {type: 'embed', src: `https://platform.twitter.com/embed/Tweet.html?id=${encodeURIComponent(match[1])}&dnt=true`};
+    }
+
+    if (host === 'tiktok.com' || host.endsWith('.tiktok.com')) {
+        const match = path.match(/\/video\/(\d+)/i);
+        if (match) return {type: 'embed', src: `https://www.tiktok.com/player/v1/${encodeURIComponent(match[1])}?autoplay=1&loop=1&controls=1&music_info=0&description=0`};
+    }
+
+    if (host === 'vimeo.com' || host === 'player.vimeo.com') {
+        const match = path.match(/\/(?:video\/)?(\d+)/i);
+        if (match) return {type: 'embed', src: `https://player.vimeo.com/video/${encodeURIComponent(match[1])}?autoplay=1&muted=1&title=0&byline=0`};
+    }
+
+    if (/\.(mp4|webm|ogg|m4v)(?:$|[?#])/i.test(url.href)) return {type: 'file', src: url.href};
+    return {type: 'link', src: url.href};
 }
 
 function initializeReelsPage() {
@@ -911,7 +969,7 @@ function initializeReelsPage() {
     feed.innerHTML = reels.map((reel, index) => {
         const product = getReelProduct(reel);
         const productMarkup = product ? `
-            <div class="reel-product-card" hidden>
+            <div class="reel-product-card">
                 <img src="${escapeAcademyHtml(getProductImageSource(product.image))}" alt="" onerror="this.onerror=null;this.src='images/default.svg'">
                 <span><strong>${escapeAcademyHtml(product.name)}</strong><b>${Number(product.price || 0).toLocaleString('ar-EG')} ${getCurrencyLabel()}</b></span>
                 <button type="button" class="reel-product-add" data-product-id="${escapeAcademyHtml(String(product.id))}" onclick="addReelProductFromButton(this)" aria-label="إضافة ${escapeAcademyHtml(product.name)} إلى السلة">
@@ -919,21 +977,23 @@ function initializeReelsPage() {
                 </button>
             </div>` : '';
         const productActionMarkup = product ? `
-            <button type="button" class="reel-product-toggle" data-product-id="${escapeAcademyHtml(String(product.id))}" aria-label="عرض المنتج" aria-expanded="false" onclick="toggleReelProductCard(this)">
+            <button type="button" class="reel-product-toggle" data-product-id="${escapeAcademyHtml(String(product.id))}" aria-label="إخفاء المنتج" aria-expanded="true" onclick="toggleReelProductCard(this)">
                 <i class="fas fa-tag" aria-hidden="true"></i><span>المنتج</span>
             </button>` : '';
         return `<article class="reel-item" data-reel-id="${escapeAcademyHtml(reel.id)}">
             ${getReelVideoMarkup(reel)}
             <div class="reel-play-indicator" aria-hidden="true"><i class="fas fa-play"></i></div>
             <div class="reel-shade"></div>
-            <div class="reel-side-actions">
-                ${productActionMarkup}
-                <button type="button" onclick="shareReel(${JSON.stringify(String(reel.id))})" aria-label="مشاركة"><i class="fab fa-whatsapp"></i><span>شارك</span></button>
-            </div>
             <div class="reel-caption">
                 <span class="reel-category">${escapeAcademyHtml(reel.category || 'عرض')}</span>
                 <h1>${escapeAcademyHtml(reel.title)}</h1>
                 ${reel.description ? `<p>${escapeAcademyHtml(reel.description)}</p>` : ''}
+            </div>
+            <div class="reel-side-actions">
+                ${productActionMarkup}
+                <button type="button" onclick="shareReel(${JSON.stringify(String(reel.id))})" aria-label="مشاركة"><i class="fab fa-whatsapp"></i><span>شارك</span></button>
+            </div>
+            <div class="reel-product-area">
                 ${productMarkup}
             </div>
         </article>`;
@@ -972,6 +1032,8 @@ function activateReelItem(item) {
             video.pause();
             video.currentTime = Math.min(video.currentTime, Math.max(0, video.duration || 0));
         }
+        const iframe = other.querySelector('.reel-embed iframe');
+        if (iframe && other !== item) iframe.removeAttribute('src');
     });
     activeReelId = item.dataset.reelId || '';
     sessionStorage.setItem('mashily_active_reel_id', activeReelId);
@@ -980,6 +1042,8 @@ function activateReelItem(item) {
         video.muted = reelsMuted;
         video.play().then(() => item.classList.remove('is-paused-by-user')).catch(() => {});
     }
+    const iframe = item.querySelector('.reel-embed iframe[data-reel-src]');
+    if (iframe && !iframe.hasAttribute('src')) iframe.src = iframe.dataset.reelSrc;
 }
 
 function toggleReelPlayback(video) {
