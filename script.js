@@ -3021,13 +3021,13 @@ function updateCartUI() {
 
     const cartQuantity = cart.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
     if(badge) {
-        badge.textContent = String(cartQuantity);
-        badge.hidden = cartQuantity === 0;
+        badge.textContent = '';
+        badge.hidden = true;
     }
     const mobileBadge = document.getElementById('mobile-cart-badge');
     if (mobileBadge) {
-        mobileBadge.textContent = String(cartQuantity);
-        mobileBadge.hidden = cartQuantity === 0;
+        mobileBadge.textContent = '';
+        mobileBadge.hidden = true;
     }
     
     // تحديث منطقة السعر
