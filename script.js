@@ -878,6 +878,7 @@ function applySiteBranding(settings) {
 let reelsMuted = false;
 let reelsVolume = 1;
 let activeReelId = '';
+let reelsIntersectionObserver = null;
 
 function isReelActive(reel) {
     if (!reel || reel.active === false) return false;
@@ -907,7 +908,7 @@ function getReelVideoMarkup(reel) {
     const provider = getReelProvider(source);
     const playbackLabel = getStoreSettingText('reels_playback_aria_label', 'اضغط لإيقاف الفيديو أو استئنافه');
     if (provider.type === 'file') {
-        return `<video class="reel-video" preload="metadata" playsinline tabindex="0" aria-label="${escapeAcademyHtml(playbackLabel)}" onclick="toggleReelPlayback(this)" onkeydown="if(event.key===' '||event.key==='Enter'){event.preventDefault();toggleReelPlayback(this)}" poster="${escapeAcademyHtml(poster)}">
+        return `<video class="reel-video" preload="metadata" playsinline tabindex="0" aria-label="${escapeAcademyHtml(playbackLabel)}" onkeydown="if(event.key===' '||event.key==='Enter'){event.preventDefault();toggleReelPlayback(this)}" poster="${escapeAcademyHtml(poster)}">
             <source src="${escapeAcademyHtml(provider.src)}">
         </video>`;
     }
@@ -921,6 +922,39 @@ function getReelVideoMarkup(reel) {
     }
     const invalidLinkText = getStoreSettingText('reels_invalid_link_text', 'الرابط غير صالح؛ أضف رابط فيديو عام أو رابطًا مباشرًا');
     return `<div class="reel-invalid"><i class="fas fa-video-slash"></i><span>${escapeAcademyHtml(invalidLinkText)}</span></div>`;
+}
+
+function getReelProgressMarkup(reel) {
+    if (getReelProvider(String(reel.url || '').trim()).type !== 'file') return '';
+    return `<div class="reel-progress-wrap">
+        <input class="reel-progress-slider" type="range" min="0" max="1000" step="1" value="0" aria-label="موضع الفيديو" oninput="seekReelVideo(this)">
+        <span class="reel-progress-time">0:00 / 0:00</span>
+    </div>`;
+}
+
+function formatReelTime(value) {
+    const seconds = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+function updateReelProgress(video) {
+    const item = video && video.closest('.reel-item');
+    if (!item) return;
+    const slider = item.querySelector('.reel-progress-slider');
+    const timeLabel = item.querySelector('.reel-progress-time');
+    const duration = Number.isFinite(video.duration) ? video.duration : 0;
+    if (slider && duration && !item.classList.contains('is-seeking')) {
+        slider.value = String(Math.round((video.currentTime / duration) * 1000));
+    }
+    if (timeLabel) timeLabel.textContent = `${formatReelTime(video.currentTime)} / ${formatReelTime(duration)}`;
+}
+
+function seekReelVideo(slider) {
+    const item = slider && slider.closest('.reel-item');
+    const video = item && item.querySelector('video');
+    if (!video || !Number.isFinite(video.duration) || video.duration <= 0) return;
+    video.currentTime = (Number(slider.value) / 1000) * video.duration;
+    updateReelProgress(video);
 }
 
 function getReelProvider(source) {
@@ -986,6 +1020,8 @@ function getReelProvider(source) {
 function initializeReelsPage() {
     const feed = document.getElementById('reels-feed');
     if (!feed) return;
+    if (reelsIntersectionObserver) reelsIntersectionObserver.disconnect();
+    reelsIntersectionObserver = null;
     const settings = getStoreSettings();
     const savedVolumeValue = localStorage.getItem('mashily_reels_volume');
     const savedVolume = savedVolumeValue === null ? NaN : Number(savedVolumeValue);
@@ -1040,6 +1076,7 @@ function initializeReelsPage() {
             </button>` : '';
         return `<article class="reel-item" data-reel-id="${escapeAcademyHtml(reel.id)}">
             ${getReelVideoMarkup(reel)}
+            ${getReelProgressMarkup(reel)}
             <div class="reel-play-indicator" aria-hidden="true"><i class="fas fa-play"></i></div>
             <div class="reel-shade"></div>
             <div class="reel-caption">
@@ -1067,21 +1104,41 @@ function initializeReelsPage() {
 function setupReelObserver() {
     const feed = document.getElementById('reels-feed');
     if (!feed) return;
+    if (reelsIntersectionObserver) reelsIntersectionObserver.disconnect();
+    reelsIntersectionObserver = null;
     const items = Array.from(feed.querySelectorAll('.reel-item'));
     items.forEach(item => {
         const video = item.querySelector('video');
-        if (video) video.addEventListener('ended', () => advanceToNextReel(item));
+        if (video) {
+            video.addEventListener('ended', () => advanceToNextReel(item));
+            video.addEventListener('timeupdate', () => updateReelProgress(video));
+            video.addEventListener('loadedmetadata', () => updateReelProgress(video));
+            video.addEventListener('durationchange', () => updateReelProgress(video));
+            const progressSlider = item.querySelector('.reel-progress-slider');
+            if (progressSlider) {
+                progressSlider.addEventListener('pointerdown', () => item.classList.add('is-seeking'));
+                progressSlider.addEventListener('pointerup', () => item.classList.remove('is-seeking'));
+                progressSlider.addEventListener('pointercancel', () => item.classList.remove('is-seeking'));
+                progressSlider.addEventListener('click', event => event.stopPropagation());
+            }
+            updateReelProgress(video);
+        }
+        item.addEventListener('click', event => {
+            if (event.target.closest('button, a, input, select, textarea')) return;
+            const itemVideo = item.querySelector('video');
+            if (itemVideo) toggleReelPlayback(itemVideo);
+        });
     });
     if (!('IntersectionObserver' in window)) {
         if (items[0]) activateReelItem(items[0]);
         return;
     }
-    const observer = new IntersectionObserver(entries => {
+    reelsIntersectionObserver = new IntersectionObserver(entries => {
         entries.forEach(entry => {
             if (entry.isIntersecting && entry.intersectionRatio >= 0.72) activateReelItem(entry.target);
         });
     }, {root: feed, threshold: [0.72]});
-    items.forEach(item => observer.observe(item));
+    items.forEach(item => reelsIntersectionObserver.observe(item));
 }
 
 function advanceToNextReel(item) {
@@ -1104,6 +1161,10 @@ function activateReelItem(item) {
         if (video && other !== item) {
             video.pause();
             video.currentTime = Math.min(video.currentTime, Math.max(0, video.duration || 0));
+            other.classList.remove('is-paused-by-user', 'is-controls-visible', 'is-seeking');
+            const controlsTimer = Number(other.dataset.controlsHideTimer);
+            if (controlsTimer) window.clearTimeout(controlsTimer);
+            delete other.dataset.controlsHideTimer;
         }
         const iframe = other.querySelector('.reel-embed iframe');
         if (iframe && other !== item) iframe.removeAttribute('src');
@@ -1129,11 +1190,22 @@ function activateReelItem(item) {
 function toggleReelPlayback(video) {
     const item = video && video.closest('.reel-item');
     if (!item || video.tagName !== 'VIDEO') return;
+    const controlsTimer = Number(item.dataset.controlsHideTimer);
+    if (controlsTimer) window.clearTimeout(controlsTimer);
     if (video.paused) {
-        video.play().then(() => item.classList.remove('is-paused-by-user')).catch(() => {});
+        video.play().then(() => {
+            item.classList.remove('is-paused-by-user');
+            item.classList.add('is-controls-visible');
+            item.dataset.controlsHideTimer = String(window.setTimeout(() => {
+                if (!video.paused) item.classList.remove('is-controls-visible');
+                delete item.dataset.controlsHideTimer;
+            }, 2500));
+        }).catch(() => {});
     } else {
         video.pause();
         item.classList.add('is-paused-by-user');
+        item.classList.add('is-controls-visible');
+        delete item.dataset.controlsHideTimer;
     }
 }
 
@@ -1244,6 +1316,33 @@ function shareReel(id) {
     const url = `${getStoreUrl().replace(/\/$/, '')}/reels.html#${encodeURIComponent(id)}`;
     const text = `${reel.title}\n${reel.description || ''}\n${url}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+}
+
+async function refreshReelsPage() {
+    const feed = document.getElementById('reels-feed');
+    const button = document.getElementById('mobile-nav-reels-button');
+    if (!feed || (button && button.disabled)) return;
+    if (button) {
+        button.disabled = true;
+        button.setAttribute('aria-busy', 'true');
+    }
+    closeReelsVolumePopover();
+    document.querySelectorAll('.reel-item video').forEach(video => video.pause());
+    try {
+        await refreshStoreData();
+        products = JSON.parse(localStorage.getItem('storeProducts') || '[]');
+        const settings = JSON.parse(localStorage.getItem('storeSettings') || '{}');
+        applySiteBranding(settings);
+        sessionStorage.removeItem('mashily_active_reel_id');
+        initializeReelsPage();
+    } catch (error) {
+        console.error('تعذر تحديث فيديوهات الريلز.', error);
+    } finally {
+        if (button) {
+            button.disabled = false;
+            button.removeAttribute('aria-busy');
+        }
+    }
 }
 
 function init() {
@@ -1958,6 +2057,7 @@ function createProductCard(p, index = 0, animateEntrance = false) {
 // --- وظائف نافذة تفاصيل المنتج (Modal & Gallery) ---
 let currentGalleryIndex = 0;
 let currentProductImages = [];
+let galleryZoomReset = null;
 let productModalHistoryState = false;
 let cartAutoCloseTimer = null;
 let cartAutoCloseSeconds = 3;
@@ -2130,6 +2230,7 @@ function updateGallery() {
     const videoContainer = document.getElementById('modal-video');
     const container = document.querySelector('.gallery-container');
     if (!img || !videoContainer || !container) return;
+    resetGalleryZoom();
 
     if (!item) {
         img.style.display = 'none';
@@ -2192,80 +2293,176 @@ function changeGalleryImage(dir) {
     updateGallery();
 }
 
-// --- دالة تأثير التكبير (Zoom) ---
+function resetGalleryZoom() {
+    const container = document.querySelector('.gallery-container');
+    const img = document.getElementById('modal-img');
+    if (!container || !img) return;
+    if (galleryZoomReset) {
+        galleryZoomReset();
+        return;
+    }
+    container.classList.remove('is-zoomed', 'is-panning');
+    img.style.transform = 'translate3d(0, 0, 0) scale(1)';
+    img.style.transformOrigin = 'center center';
+}
+
 function setupZoomEffect() {
     const container = document.querySelector('.gallery-container');
     const img = document.getElementById('modal-img');
+    if (!container || !img || container.dataset.zoomInitialized === 'true') return;
+    container.dataset.zoomInitialized = 'true';
+    img.draggable = false;
 
-    if (!container || !img) return;
+    const pointers = new Map();
+    let scale = 1;
+    let translateX = 0;
+    let translateY = 0;
+    let panStart = null;
+    let pinchStart = null;
+    let tapStart = null;
 
-    let isClickedZoom = false; // حالة الزوم في وضع ملء الشاشة
-
-    container.addEventListener('mousemove', function(e) {
-        if (img.style.display === 'none') return; // لا تقم بالتكبير إذا كان المعروض فيديو
-
+    const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+    const clampTranslation = () => {
+        const maxX = Math.max(0, (img.offsetWidth * scale - container.clientWidth) / 2);
+        const maxY = Math.max(0, (img.offsetHeight * scale - container.clientHeight) / 2);
+        translateX = clamp(translateX, -maxX, maxX);
+        translateY = clamp(translateY, -maxY, maxY);
+    };
+    const applyTransform = () => {
+        clampTranslation();
+        container.classList.toggle('is-zoomed', scale > 1.01);
+        img.style.transform = `translate3d(${translateX}px, ${translateY}px, 0) scale(${scale})`;
+    };
+    galleryZoomReset = () => {
+        scale = 1;
+        translateX = 0;
+        translateY = 0;
+        pointers.clear();
+        panStart = null;
+        pinchStart = null;
+        tapStart = null;
+        container.classList.remove('is-zoomed', 'is-panning');
+        img.style.transform = 'translate3d(0, 0, 0) scale(1)';
+        img.style.transformOrigin = 'center center';
+    };
+    const pointFromEvent = event => {
         const rect = container.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
-        
-        // حساب النسبة المئوية لمكان الماوس
-        const xPercent = (x / rect.width) * 100;
-        const yPercent = (y / rect.height) * 100;
-        
-        if (document.fullscreenElement) {
-            // في وضع ملء الشاشة: التحريك فقط إذا كان الزوم مفعلاً بالنقر
-            if (isClickedZoom) {
-                img.style.transformOrigin = `${xPercent}% ${yPercent}%`;
-            }
+        return {
+            x: event.clientX - rect.left - rect.width / 2,
+            y: event.clientY - rect.top - rect.height / 2
+        };
+    };
+    const zoomAtPoint = (nextScale, point) => {
+        const boundedScale = clamp(nextScale, 1, 4);
+        if (boundedScale === 1) {
+            scale = 1;
+            translateX = 0;
+            translateY = 0;
         } else {
-            // في الوضع العادي: تكبير عند التحويم (Hover)
-            img.style.transformOrigin = `${xPercent}% ${yPercent}%`;
-            img.style.transform = "scale(2)"; 
+            const ratio = boundedScale / scale;
+            translateX = point.x - (point.x - translateX) * ratio;
+            translateY = point.y - (point.y - translateY) * ratio;
+            scale = boundedScale;
+        }
+        applyTransform();
+    };
+    const finishPointer = (event, allowTapZoom) => {
+        if (!pointers.has(event.pointerId)) return;
+        pointers.delete(event.pointerId);
+        if (pointers.size === 1) {
+            const [pointerId, point] = Array.from(pointers.entries())[0];
+            panStart = {pointerId, x: point.x, y: point.y, translateX, translateY};
+            pinchStart = null;
+            tapStart = null;
+            return;
+        }
+        if (pointers.size > 1) return;
+        if (
+            allowTapZoom
+            && tapStart
+            && tapStart.pointerId === event.pointerId
+            && !tapStart.moved
+        ) {
+            if (scale <= 1.01) zoomAtPoint(2, pointFromEvent(event));
+            else zoomAtPoint(1, {x: 0, y: 0});
+        }
+        panStart = null;
+        pinchStart = null;
+        tapStart = null;
+        container.classList.remove('is-panning');
+    };
+
+    container.addEventListener('pointerdown', event => {
+        if (img.style.display === 'none' || event.target.closest('button')) return;
+        event.preventDefault();
+        container.setPointerCapture(event.pointerId);
+        pointers.set(event.pointerId, {x: event.clientX, y: event.clientY});
+        if (pointers.size === 1) {
+            panStart = {
+                pointerId: event.pointerId,
+                x: event.clientX,
+                y: event.clientY,
+                translateX,
+                translateY
+            };
+            tapStart = {pointerId: event.pointerId, moved: false};
+        } else if (pointers.size === 2) {
+            tapStart = null;
+            const points = Array.from(pointers.values());
+            const dx = points[1].x - points[0].x;
+            const dy = points[1].y - points[0].y;
+            const rect = container.getBoundingClientRect();
+            pinchStart = {
+                distance: Math.hypot(dx, dy),
+                scale,
+                translateX,
+                translateY,
+                midpointX: (points[0].x + points[1].x) / 2 - rect.left - rect.width / 2,
+                midpointY: (points[0].y + points[1].y) / 2 - rect.top - rect.height / 2
+            };
         }
     });
 
-    container.addEventListener('mouseleave', function() {
-        if (!document.fullscreenElement) {
-            img.style.transformOrigin = "center center";
-            img.style.transform = "scale(1)";
+    container.addEventListener('pointermove', event => {
+        if (!pointers.has(event.pointerId)) return;
+        pointers.set(event.pointerId, {x: event.clientX, y: event.clientY});
+        if (pointers.size >= 2 && pinchStart) {
+            const points = Array.from(pointers.values());
+            const dx = points[1].x - points[0].x;
+            const dy = points[1].y - points[0].y;
+            const rect = container.getBoundingClientRect();
+            const midpointX = (points[0].x + points[1].x) / 2 - rect.left - rect.width / 2;
+            const midpointY = (points[0].y + points[1].y) / 2 - rect.top - rect.height / 2;
+            const distance = Math.hypot(dx, dy);
+            const nextScale = clamp(pinchStart.scale * distance / Math.max(1, pinchStart.distance), 1, 4);
+            const ratio = nextScale / pinchStart.scale;
+            scale = nextScale;
+            translateX = midpointX - (pinchStart.midpointX - pinchStart.translateX) * ratio;
+            translateY = midpointY - (pinchStart.midpointY - pinchStart.translateY) * ratio;
+            container.classList.add('is-panning');
+            applyTransform();
+            return;
         }
+        if (pointers.size !== 1 || !panStart || panStart.pointerId !== event.pointerId) return;
+        const deltaX = event.clientX - panStart.x;
+        const deltaY = event.clientY - panStart.y;
+        if (Math.hypot(deltaX, deltaY) > 6 && tapStart) tapStart.moved = true;
+        if (scale <= 1.01 || Math.hypot(deltaX, deltaY) <= 6) return;
+        translateX = panStart.translateX + deltaX;
+        translateY = panStart.translateY + deltaY;
+        container.classList.add('is-panning');
+        applyTransform();
     });
 
-    // إضافة النقر للتكبير في وضع ملء الشاشة
-    container.addEventListener('click', function(e) {
-        if (img.style.display === 'none') return; // لا تقم بالتكبير إذا كان المعروض فيديو
-        if (e.target.closest('button')) return; // تجاهل الأزرار
-
-        if (document.fullscreenElement) {
-            isClickedZoom = !isClickedZoom;
-            if (isClickedZoom) {
-                img.style.transform = "scale(2.5)"; // تكبير أكبر
-                img.style.cursor = "zoom-out";
-                
-                // تحديث المركز فوراً
-                const rect = container.getBoundingClientRect();
-                const x = e.clientX - rect.left;
-                const y = e.clientY - rect.top;
-                const xPercent = (x / rect.width) * 100;
-                const yPercent = (y / rect.height) * 100;
-                img.style.transformOrigin = `${xPercent}% ${yPercent}%`;
-            } else {
-                img.style.transform = "scale(1)";
-                img.style.cursor = "zoom-in";
-                img.style.transformOrigin = "center center";
-            }
-        }
-    });
-
-    // إعادة تعيين عند الخروج من ملء الشاشة
-    document.addEventListener('fullscreenchange', () => {
-        if (!document.fullscreenElement) {
-            isClickedZoom = false;
-            img.style.transform = "scale(1)";
-            img.style.cursor = "zoom-in";
-            img.style.transformOrigin = "center center";
-        }
-    });
+    container.addEventListener('pointerup', event => finishPointer(event, true));
+    container.addEventListener('pointercancel', event => finishPointer(event, false));
+    container.addEventListener('wheel', event => {
+        if (img.style.display === 'none') return;
+        event.preventDefault();
+        const point = pointFromEvent(event);
+        zoomAtPoint(scale * (event.deltaY < 0 ? 1.15 : 1 / 1.15), point);
+    }, {passive: false});
+    img.addEventListener('dragstart', event => event.preventDefault());
 }
 
 // --- دالة تكبير الشاشة (Fullscreen) ---

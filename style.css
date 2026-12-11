@@ -828,8 +828,24 @@ header {
     height: 400px; /* تكبير ارتفاع الصورة */
     display: flex; align-items: center; justify-content: center; overflow: hidden;
     cursor: zoom-in; /* شكل المؤشر عند التكبير */
+    touch-action: none;
+    user-select: none;
+    overscroll-behavior: contain;
 }
-.gallery-img { max-width: 100%; max-height: 100%; object-fit: contain; transition: transform 0.3s ease; /* حركة ناعمة للتكبير */ }
+.gallery-img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    transform: translate3d(0, 0, 0) scale(1);
+    transform-origin: center center;
+    transition: transform .18s cubic-bezier(.2,.8,.2,1);
+    will-change: transform;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+.gallery-container.is-zoomed { cursor: grab; }
+.gallery-container.is-panning { cursor: grabbing; }
+.gallery-container.is-panning .gallery-img { transition: none; }
 .gallery-btn { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,0.1); color: var(--primary); border: none; padding: 10px; cursor: pointer; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; transition: 0.3s; font-size: 1.2rem; z-index: 100; }
 .gallery-btn:hover { background: var(--primary); color: #fff; }
 .prev-btn { left: 10px; right: auto; }
@@ -4299,6 +4315,45 @@ body.reels-page {
 }
 .reel-item.is-paused-by-user .reel-play-indicator {
     display: grid;
+}
+.reel-progress-wrap {
+    position: absolute;
+    z-index: 5;
+    right: 68px;
+    bottom: calc(88px + env(safe-area-inset-bottom));
+    left: 68px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border: 1px solid rgba(255,255,255,.16);
+    border-radius: 999px;
+    background: rgba(0,0,0,.58);
+    color: #fff;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .18s ease, visibility .18s ease;
+}
+.reel-item.is-controls-visible .reel-progress-wrap {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+.reel-progress-slider {
+    flex: 1;
+    min-width: 0;
+    height: 18px;
+    accent-color: var(--primary);
+    cursor: pointer;
+    direction: ltr;
+}
+.reel-progress-time {
+    color: #fff;
+    font-size: .68rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    direction: ltr;
 }
 .reel-embed iframe { object-fit: cover; }
 .reel-shade {
