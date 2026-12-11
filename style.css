@@ -2531,6 +2531,30 @@ html { color-scheme: light; }
     text-align: center;
 }
 .market-cart-button .market-badge { top: -6px; right: -6px; min-width: 19px; padding: 3px 5px; background: #e74c3c; font-size: .68rem; }
+.market-cart-button .cart-summary-badge {
+    top: -10px;
+    right: -18px;
+    display: grid;
+    min-width: 88px;
+    gap: 1px;
+    padding: 5px 7px;
+    border: 1px solid rgba(255,255,255,.24);
+    border-radius: 9px;
+    background: #e74c3c;
+    line-height: 1.08;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(231,76,60,.28);
+}
+.cart-summary-badge strong {
+    font-size: .66rem;
+    white-space: nowrap;
+}
+.cart-summary-badge span {
+    font-size: .56rem;
+    opacity: .92;
+    white-space: nowrap;
+}
+.cart-summary-badge.is-empty { background: #8a9490; }
 .market-theme-wrap { position: relative; }
 .market-theme-menu {
     position: absolute;
@@ -3624,18 +3648,30 @@ button, a { touch-action: manipulation; }
     .mobile-nav-icon-wrap { position: relative; display: inline-grid; }
     .mobile-nav-badge {
         position: absolute;
-        top: -9px;
-        right: -10px;
-        min-width: 17px;
-        height: 17px;
-        padding: 0 4px;
+        top: -14px;
+        right: -23px;
+        display: grid;
+        min-width: 70px;
+        height: 26px;
+        align-content: center;
+        gap: 0;
+        padding: 2px 5px;
         border: 2px solid var(--card);
-        border-radius: 999px;
+        border-radius: 8px;
         background: #e74c3c;
         color: #fff;
-        font-size: .58rem;
-        line-height: 13px;
+        font-size: .52rem;
+        line-height: 1;
         text-align: center;
+    }
+    .mobile-nav-badge strong {
+        font-size: .58rem;
+        line-height: 1.05;
+        white-space: nowrap;
+    }
+    .mobile-nav-badge span {
+        font-size: .48rem;
+        line-height: 1.05;
     }
     .mobile-bottom-nav.nav-maintenance-hidden { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .mobile-bottom-nav.nav-maintenance-hidden #mobile-nav-maintenance { display: none; }

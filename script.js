@@ -3020,10 +3020,21 @@ function updateCartUI() {
     if(finalTotal < 0) finalTotal = 0;
 
     const cartQuantity = cart.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
-    if(badge) badge.innerText = cartQuantity;
+    if(badge) {
+        badge.innerHTML = cartQuantity > 0
+            ? `<strong>${Math.floor(finalTotal)} ${getCurrencyLabel()}</strong><span>${cartQuantity} ${cartQuantity === 1 ? 'صنف' : 'أصناف'}</span>`
+            : '<strong>0 ' + getCurrencyLabel() + '</strong><span>0 أصناف</span>';
+        badge.classList.toggle('is-empty', cartQuantity === 0);
+        badge.title = `الإجمالي ${Math.floor(finalTotal)} ${getCurrencyLabel()} — ${cartQuantity} ${cartQuantity === 1 ? 'صنف' : 'أصناف'}`;
+        badge.setAttribute('aria-label', badge.title);
+    }
     const mobileBadge = document.getElementById('mobile-cart-badge');
     if (mobileBadge) {
-        mobileBadge.textContent = String(cartQuantity);
+        mobileBadge.innerHTML = cartQuantity > 0
+            ? `<strong>${Math.floor(finalTotal)} ${getCurrencyLabel()}</strong><span>${cartQuantity}</span>`
+            : '<strong>0</strong><span>0</span>';
+        mobileBadge.title = `الإجمالي ${Math.floor(finalTotal)} ${getCurrencyLabel()} — ${cartQuantity} ${cartQuantity === 1 ? 'صنف' : 'أصناف'}`;
+        mobileBadge.setAttribute('aria-label', mobileBadge.title);
         mobileBadge.hidden = cartQuantity === 0;
     }
     
