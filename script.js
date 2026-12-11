@@ -3021,20 +3021,12 @@ function updateCartUI() {
 
     const cartQuantity = cart.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
     if(badge) {
-        badge.innerHTML = cartQuantity > 0
-            ? `<strong>${Math.floor(finalTotal)} ${getCurrencyLabel()}</strong><span>${cartQuantity} ${cartQuantity === 1 ? 'صنف' : 'أصناف'}</span>`
-            : '<strong>0 ' + getCurrencyLabel() + '</strong><span>0 أصناف</span>';
-        badge.classList.toggle('is-empty', cartQuantity === 0);
-        badge.title = `الإجمالي ${Math.floor(finalTotal)} ${getCurrencyLabel()} — ${cartQuantity} ${cartQuantity === 1 ? 'صنف' : 'أصناف'}`;
-        badge.setAttribute('aria-label', badge.title);
+        badge.textContent = String(cartQuantity);
+        badge.hidden = cartQuantity === 0;
     }
     const mobileBadge = document.getElementById('mobile-cart-badge');
     if (mobileBadge) {
-        mobileBadge.innerHTML = cartQuantity > 0
-            ? `<strong>${Math.floor(finalTotal)} ${getCurrencyLabel()}</strong><span>${cartQuantity}</span>`
-            : '<strong>0</strong><span>0</span>';
-        mobileBadge.title = `الإجمالي ${Math.floor(finalTotal)} ${getCurrencyLabel()} — ${cartQuantity} ${cartQuantity === 1 ? 'صنف' : 'أصناف'}`;
-        mobileBadge.setAttribute('aria-label', mobileBadge.title);
+        mobileBadge.textContent = String(cartQuantity);
         mobileBadge.hidden = cartQuantity === 0;
     }
     
@@ -3197,8 +3189,6 @@ function renderStandaloneCart() {
     const container = document.getElementById('standalone-cart-items');
     if (!container) return;
     const count = cart.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
-    const countElement = document.getElementById('standalone-cart-count');
-    if (countElement) countElement.textContent = String(count);
 
     container.innerHTML = cart.length ? cart.map((item, index) => `
         <article class="standalone-cart-item">
@@ -3237,7 +3227,13 @@ function renderStandaloneCart() {
         totals.innerHTML = `
             <div><span>المجموع الفرعي</span><strong>${Math.floor(subtotal).toLocaleString('ar-EG')} ${getCurrencyLabel()}</strong></div>
             ${discount ? `<div class="standalone-discount"><span>الخصم${appliedCoupon ? ` (${escapeAcademyHtml(appliedCoupon.code)})` : ''}</span><strong>-${Math.floor(discount).toLocaleString('ar-EG')} ${getCurrencyLabel()}</strong></div>` : ''}
-            <div class="standalone-grand-total"><span>الإجمالي</span><strong id="total-price">${Math.floor(total).toLocaleString('ar-EG')} <small>${getCurrencyLabel()}</small></strong></div>
+            <div class="standalone-grand-total">
+                <span>الإجمالي</span>
+                <div class="standalone-grand-total-values">
+                    <strong id="total-price">${Math.floor(total).toLocaleString('ar-EG')} <small>${getCurrencyLabel()}</small></strong>
+                    <span class="standalone-total-count" aria-label="${count} ${count === 1 ? 'صنف' : 'أصناف'}">${count}</span>
+                </div>
+            </div>
         `;
     }
 
