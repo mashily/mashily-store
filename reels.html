@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>ريلز متجر مشالى</title>
+    <title id="reels-document-title">ريلز متجر مشالى</title>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#101312">
     <link rel="stylesheet" href="style.css">
@@ -11,19 +11,19 @@
 </head>
 <body class="reels-page">
     <div id="reels-header" class="reels-header">
-        <a href="index.html" class="reels-home-link" aria-label="فتح المتجر">
+        <a id="reels-home-link" href="index.html" class="reels-home-link" aria-label="فتح المتجر">
             <img id="reels-store-logo" class="store-brand-logo reels-store-logo" src="logo.png" alt="شعار المتجر" width="34" height="34" decoding="async">
             <span id="reels-store-label">المتجر</span>
         </a>
-        <strong>ريلز مشالى</strong>
+        <strong id="reels-page-title">ريلز مشالى</strong>
         <div class="reels-sound-wrap">
-            <button type="button" class="reels-sound-button" onclick="toggleAllReelsSound()" aria-label="تشغيل الصوت" aria-expanded="false">
+            <button id="reels-sound-button" type="button" class="reels-sound-button" onclick="toggleAllReelsSound()" aria-label="تشغيل الصوت" aria-expanded="false">
                 <i class="fas fa-volume-up" aria-hidden="true"></i>
             </button>
             <div id="reels-volume-popover" class="reels-volume-popover" hidden>
-                <i class="fas fa-volume-low" aria-hidden="true"></i>
-                <input id="reels-volume-slider" type="range" min="0" max="100" step="1" value="100" aria-label="مستوى صوت الفيديو" oninput="setReelsVolume(this.value)">
                 <i class="fas fa-volume-high" aria-hidden="true"></i>
+                <input id="reels-volume-slider" type="range" min="0" max="100" step="1" value="100" aria-label="مستوى صوت الفيديو" aria-orientation="vertical" oninput="setReelsVolume(this.value)">
+                <i class="fas fa-volume-low" aria-hidden="true"></i>
             </div>
         </div>
     </div>
@@ -31,26 +31,26 @@
     <main id="reels-feed" class="reels-feed" aria-label="فيديوهات ريلز المتجر">
         <div class="reels-loading">
             <i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i>
-            <span>جاري تحميل الريلز...</span>
+            <span id="reels-loading-text">جاري تحميل الريلز...</span>
         </div>
     </main>
 
-    <nav class="mobile-bottom-nav reels-bottom-nav" aria-label="تنقل المتجر">
+    <nav id="mobile-bottom-nav" class="mobile-bottom-nav reels-bottom-nav" aria-label="تنقل المتجر">
         <button class="mobile-nav-item active" type="button" aria-current="page" onclick="scrollTo({top:0,behavior:'smooth'})">
-            <i class="fas fa-clapperboard" aria-hidden="true"></i><span>الريلز</span>
+            <i class="fas fa-clapperboard" aria-hidden="true"></i><span id="mobile-nav-reels-label">الريلز</span>
         </button>
         <button class="mobile-nav-item" type="button" onclick="window.location.href='cart.html'">
-            <i class="fas fa-shopping-basket" aria-hidden="true"></i><span>السلة</span>
+            <i class="fas fa-shopping-basket" aria-hidden="true"></i><span id="mobile-nav-cart-label">السلة</span>
         </button>
         <button class="mobile-nav-store" type="button" onclick="window.location.href='index.html'">
             <span class="mobile-nav-store-ring"><img class="store-brand-logo" src="logo.png" alt="متجر مشالى"></span>
-            <span>الرئيسية</span>
+            <span id="mobile-nav-store-label">الرئيسية</span>
         </button>
         <button class="mobile-nav-item" type="button" onclick="window.location.href='maintenance.html'">
-            <i class="fas fa-screwdriver-wrench" aria-hidden="true"></i><span>الصيانة</span>
+            <i class="fas fa-screwdriver-wrench" aria-hidden="true"></i><span id="mobile-nav-maintenance-label">الصيانة</span>
         </button>
         <button class="mobile-nav-item" type="button" onclick="window.location.href='academy.html'">
-            <i class="fas fa-play-circle" aria-hidden="true"></i><span>الفيديوهات</span>
+            <i class="fas fa-play-circle" aria-hidden="true"></i><span id="mobile-nav-videos-label">الفيديوهات</span>
         </button>
     </nav>
 
@@ -60,7 +60,6 @@
     <script>
         window.addEventListener('load', async function() {
             await init();
-            initializeReelsPage();
         });
     </script>
 </body>

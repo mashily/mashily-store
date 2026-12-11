@@ -505,7 +505,11 @@ function renderStoreFooter(settings = {}, policies = []) {
         {key: 'footer_facebook_url', label: 'فيسبوك', icon: 'fab fa-facebook-f', className: 'facebook'},
         {key: 'footer_youtube_url', label: 'يوتيوب', icon: 'fab fa-youtube', className: 'youtube'},
         {key: 'footer_instagram_url', label: 'إنستغرام', icon: 'fab fa-instagram', className: 'instagram'},
-        {key: 'footer_tiktok_url', label: 'تيك توك', icon: 'fab fa-tiktok', className: 'tiktok'}
+        {key: 'footer_tiktok_url', label: 'تيك توك', icon: 'fab fa-tiktok', className: 'tiktok'},
+        {key: 'footer_x_url', label: 'إكس', icon: 'fab fa-x-twitter', className: 'x'},
+        {key: 'footer_telegram_url', label: 'تيليجرام', icon: 'fab fa-telegram', className: 'telegram'},
+        {key: 'footer_snapchat_url', label: 'سناب شات', icon: 'fab fa-snapchat', className: 'snapchat'},
+        {key: 'footer_linkedin_url', label: 'لينكدإن', icon: 'fab fa-linkedin-in', className: 'linkedin'}
     ].map(item => ({...item, url: getSafeExternalUrl(settings[item.key])})).filter(item => item.url);
     const whatsappNumber = String(settings.footer_whatsapp || settings.whatsapp || '').replace(/\D/g, '');
     if (whatsappNumber) {
@@ -605,6 +609,17 @@ function applyStoreTextSettings(settings = {}) {
     const splashFallback = pageIsAcademy ? 'جاري تحميل الأكاديمية...' : 'جاري تحميل المتجر...';
     const splashText = pageIsAcademy ? settings.academy_splash_text : settings.store_splash_text;
     setText('app-splash-text', String(splashText || '').trim() || splashFallback);
+    setText('reels-loading-text', settings.reels_loading_text || 'جاري تحميل الريلز...');
+    const reelsAriaLabels = [
+        ['reels-home-link', settings.reels_home_link_aria_label || 'فتح المتجر'],
+        ['reels-feed', settings.reels_feed_aria_label || 'فيديوهات ريلز المتجر'],
+        ['reels-volume-slider', settings.reels_volume_aria_label || 'مستوى صوت الفيديو'],
+        ['mobile-bottom-nav', settings.reels_bottom_nav_aria_label || 'تنقل المتجر']
+    ];
+    reelsAriaLabels.forEach(([id, label]) => {
+        const element = document.getElementById(id);
+        if (element) element.setAttribute('aria-label', String(label).trim());
+    });
     setPlaceholder('search-input', settings.search_placeholder);
     setPlaceholder('academy-search', settings.academy_search_placeholder);
     setText('mode-store-label', String(settings.mode_store_label || '').trim() || 'المتجر');
@@ -739,12 +754,18 @@ function applySiteBranding(settings) {
     const siteDescription = settings.site_description || 'متجر إلكترونيات وفيديوهات تعليمية';
     const academyDescription = settings.academy_description || 'تعلّم خطوة بخطوة عبر دروس مصوّرة، وابحث عن الموضوع الذي تحتاجه أو تابع من حيث توقفت.';
     const pageIsAcademy = Boolean(document.getElementById('academy-grid'));
-    const pageTitle = pageIsAcademy ? `${academyName} | ${brandName}` : siteName;
+    const pageIsReels = Boolean(document.getElementById('reels-feed'));
+    const reelsPageTitle = String(settings.reels_page_title || '').trim() || `ريلز ${brandName}`;
+    const reelsTabTitle = String(settings.reels_tab_title || '').trim() || `ريلز متجر ${brandName}`;
+    const pageTitle = pageIsAcademy
+        ? `${academyName} | ${brandName}`
+        : pageIsReels ? reelsTabTitle : siteName;
     document.title = pageTitle;
 
     const textValues = {
         'site-brand-name': brandName,
-        'reels-store-label': `متجر ${brandName}`,
+        'reels-store-label': String(settings.reels_home_link_label || '').trim() || `متجر ${brandName}`,
+        'reels-page-title': reelsPageTitle,
         'store-academy-name': academyName,
         'academy-store-name': `متجر ${brandName}`,
         'academy-page-name': academyName,
@@ -884,8 +905,9 @@ function getReelVideoMarkup(reel) {
     const poster = reel.image ? getCampaignUrl(reel.image) : '';
     const source = String(reel.url || '').trim();
     const provider = getReelProvider(source);
+    const playbackLabel = getStoreSettingText('reels_playback_aria_label', 'اضغط لإيقاف الفيديو أو استئنافه');
     if (provider.type === 'file') {
-        return `<video class="reel-video" preload="metadata" loop playsinline tabindex="0" aria-label="اضغط لإيقاف الفيديو أو استئنافه" onclick="toggleReelPlayback(this)" onkeydown="if(event.key===' '||event.key==='Enter'){event.preventDefault();toggleReelPlayback(this)}" poster="${escapeAcademyHtml(poster)}">
+        return `<video class="reel-video" preload="metadata" loop playsinline tabindex="0" aria-label="${escapeAcademyHtml(playbackLabel)}" onclick="toggleReelPlayback(this)" onkeydown="if(event.key===' '||event.key==='Enter'){event.preventDefault();toggleReelPlayback(this)}" poster="${escapeAcademyHtml(poster)}">
             <source src="${escapeAcademyHtml(provider.src)}">
         </video>`;
     }
@@ -893,9 +915,12 @@ function getReelVideoMarkup(reel) {
         return `<div class="reel-embed"><iframe title="${escapeAcademyHtml(reel.title)}" data-reel-src="${escapeAcademyHtml(provider.src)}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen; web-share" allowfullscreen></iframe></div>`;
     }
     if (provider.type === 'link') {
-        return `<div class="reel-invalid"><i class="fas fa-arrow-up-right-from-square"></i><span>يتعذر تضمين هذا الرابط هنا</span><a href="${escapeAcademyHtml(provider.src)}" target="_blank" rel="noopener noreferrer">مشاهدة على المنصة</a></div>`;
+        const embedError = getStoreSettingText('reels_embed_error_text', 'يتعذر تضمين هذا الرابط هنا');
+        const externalLinkLabel = getStoreSettingText('reels_external_link_label', 'مشاهدة على المنصة');
+        return `<div class="reel-invalid"><i class="fas fa-arrow-up-right-from-square"></i><span>${escapeAcademyHtml(embedError)}</span><a href="${escapeAcademyHtml(provider.src)}" target="_blank" rel="noopener noreferrer">${escapeAcademyHtml(externalLinkLabel)}</a></div>`;
     }
-    return `<div class="reel-invalid"><i class="fas fa-video-slash"></i><span>الرابط غير صالح؛ أضف رابط فيديو عام أو رابطًا مباشرًا</span></div>`;
+    const invalidLinkText = getStoreSettingText('reels_invalid_link_text', 'الرابط غير صالح؛ أضف رابط فيديو عام أو رابطًا مباشرًا');
+    return `<div class="reel-invalid"><i class="fas fa-video-slash"></i><span>${escapeAcademyHtml(invalidLinkText)}</span></div>`;
 }
 
 function getReelProvider(source) {
@@ -961,51 +986,70 @@ function getReelProvider(source) {
 function initializeReelsPage() {
     const feed = document.getElementById('reels-feed');
     if (!feed) return;
-    const savedVolume = Number(localStorage.getItem('mashily_reels_volume'));
+    const settings = getStoreSettings();
+    const savedVolumeValue = localStorage.getItem('mashily_reels_volume');
+    const savedVolume = savedVolumeValue === null ? NaN : Number(savedVolumeValue);
     if (Number.isFinite(savedVolume) && savedVolume >= 0 && savedVolume <= 1) {
         reelsVolume = savedVolume;
         reelsMuted = savedVolume === 0;
     } else {
-        reelsVolume = 1;
-        reelsMuted = false;
+        const configuredDefault = String(settings.reels_default_volume ?? '').trim();
+        const defaultVolume = configuredDefault === '' ? 100 : Number(configuredDefault);
+        reelsVolume = (Number.isFinite(defaultVolume) ? Math.max(0, Math.min(100, defaultVolume)) : 100) / 100;
+        reelsMuted = reelsVolume === 0;
     }
     const slider = document.getElementById('reels-volume-slider');
     if (slider) slider.value = String(Math.round(reelsVolume * 100));
     syncReelsSoundButton();
     let reels = JSON.parse(localStorage.getItem('storeReels') || '[]').filter(isReelActive);
     if (!reels.length) {
-        feed.innerHTML = `<div class="reels-empty"><i class="fas fa-clapperboard"></i><h1>لا توجد ريلز متاحة الآن</h1><p>أضف روابط الفيديو إلى ورقة Reels في الإكسيل.</p><a href="index.html">العودة إلى المتجر</a></div>`;
+        const emptyTitle = getStoreSettingText('reels_empty_title', 'لا توجد ريلز متاحة الآن');
+        const emptyDescription = getStoreSettingText('reels_empty_description', 'أضف روابط الفيديو إلى ورقة Reels في الإكسيل.');
+        const emptyLinkLabel = getStoreSettingText('reels_empty_link_label', 'العودة إلى المتجر');
+        feed.innerHTML = `<div class="reels-empty"><i class="fas fa-clapperboard"></i><h1>${escapeAcademyHtml(emptyTitle)}</h1><p>${escapeAcademyHtml(emptyDescription)}</p><a href="index.html">${escapeAcademyHtml(emptyLinkLabel)}</a></div>`;
         return;
     }
     const savedId = sessionStorage.getItem('mashily_active_reel_id');
     const startIndex = Math.max(0, reels.findIndex(reel => String(reel.id) === savedId));
     feed.innerHTML = reels.map((reel, index) => {
         const product = getReelProduct(reel);
+        const productAddLabel = String(reel.actionText || '').trim()
+            || getStoreSettingText('reels_add_to_cart_label', 'أضف للسلة');
+        const productAddAriaTemplate = getStoreSettingText(
+            'reels_add_to_cart_aria_template',
+            'إضافة {product} إلى السلة'
+        );
+        const productAddAria = formatStoreTemplate(productAddAriaTemplate, {product: product ? product.name : ''});
+        const productToggleLabel = getStoreSettingText('reels_product_label', 'المنتج');
+        const productHideLabel = getStoreSettingText('reels_product_hide_label', 'إخفاء المنتج');
+        const shareLabel = getStoreSettingText('reels_share_label', 'شارك');
+        const shareAriaLabel = getStoreSettingText('reels_share_aria_label', 'مشاركة الريلز عبر واتساب');
+        const categoryFallback = getStoreSettingText('reels_default_category', 'عرض');
         const productMarkup = product ? `
             <div class="reel-product-card">
                 <img src="${escapeAcademyHtml(getProductImageSource(product.image))}" alt="" onerror="this.onerror=null;this.src='images/default.svg'">
                 <span><strong>${escapeAcademyHtml(product.name)}</strong><b>${Number(product.price || 0).toLocaleString('ar-EG')} ${getCurrencyLabel()}</b></span>
-                <button type="button" class="reel-product-add" data-product-id="${escapeAcademyHtml(String(product.id))}" onclick="addReelProductFromButton(this)" aria-label="إضافة ${escapeAcademyHtml(product.name)} إلى السلة">
-                    <i class="fas fa-cart-plus" aria-hidden="true"></i><span>${escapeAcademyHtml(reel.actionText || 'أضف للسلة')}</span>
+                <button type="button" class="reel-product-add" data-product-id="${escapeAcademyHtml(String(product.id))}" onclick="addReelProductFromButton(this)" aria-label="${escapeAcademyHtml(productAddAria || `إضافة ${product.name} إلى السلة`)}">
+                    <i class="fas fa-cart-plus" aria-hidden="true"></i><span>${escapeAcademyHtml(productAddLabel)}</span>
                 </button>
             </div>` : '';
         const productActionMarkup = product ? `
-            <button type="button" class="reel-product-toggle" data-product-id="${escapeAcademyHtml(String(product.id))}" aria-label="إخفاء المنتج" aria-expanded="true" onclick="toggleReelProductCard(this)">
-                <i class="fas fa-tag" aria-hidden="true"></i><span>المنتج</span>
+            <button type="button" class="reel-product-toggle" data-product-id="${escapeAcademyHtml(String(product.id))}" aria-label="${escapeAcademyHtml(productHideLabel)}" aria-expanded="true" onclick="toggleReelProductCard(this)">
+                <i class="fas fa-tag" aria-hidden="true"></i><span>${escapeAcademyHtml(productToggleLabel)}</span>
             </button>` : '';
         return `<article class="reel-item" data-reel-id="${escapeAcademyHtml(reel.id)}">
             ${getReelVideoMarkup(reel)}
             <div class="reel-play-indicator" aria-hidden="true"><i class="fas fa-play"></i></div>
             <div class="reel-shade"></div>
             <div class="reel-caption">
-                <span class="reel-category">${escapeAcademyHtml(reel.category || 'عرض')}</span>
+                <span class="reel-category">${escapeAcademyHtml(reel.category || categoryFallback)}</span>
                 <h1>${escapeAcademyHtml(reel.title)}</h1>
                 ${reel.description ? `<p>${escapeAcademyHtml(reel.description)}</p>` : ''}
             </div>
             <div class="reel-side-actions">
                 ${productActionMarkup}
             </div>
-            <button type="button" class="reel-share-button" onclick="shareReel(${JSON.stringify(String(reel.id))})" aria-label="مشاركة الريلز عبر واتساب"><i class="fab fa-whatsapp" aria-hidden="true"></i><span>شارك</span></button>
+            <button type="button" class="reel-share-button" onclick="shareReel(${JSON.stringify(String(reel.id))})" aria-label="${escapeAcademyHtml(shareAriaLabel)}"><i class="fab fa-whatsapp" aria-hidden="true"></i><span>${escapeAcademyHtml(shareLabel)}</span></button>
             <div class="reel-product-area">
                 ${productMarkup}
             </div>
@@ -1120,7 +1164,13 @@ function syncReelsSoundButton() {
     const button = document.querySelector('.reels-sound-button');
     if (!button) return;
     button.innerHTML = `<i class="fas ${reelsMuted || reelsVolume === 0 ? 'fa-volume-mute' : 'fa-volume-up'}" aria-hidden="true"></i>`;
-    button.setAttribute('aria-label', reelsMuted ? 'تشغيل الصوت' : 'كتم الصوت');
+    button.setAttribute(
+        'aria-label',
+        getStoreSettingText(
+            reelsMuted ? 'reels_sound_muted_label' : 'reels_sound_unmuted_label',
+            reelsMuted ? 'تشغيل الصوت' : 'كتم الصوت'
+        )
+    );
 }
 
 function toggleReelProductCard(button) {
@@ -1129,7 +1179,13 @@ function toggleReelProductCard(button) {
     if (!card) return;
     card.hidden = !card.hidden;
     button.setAttribute('aria-expanded', String(!card.hidden));
-    button.setAttribute('aria-label', card.hidden ? 'عرض المنتج' : 'إخفاء المنتج');
+    button.setAttribute(
+        'aria-label',
+        getStoreSettingText(
+            card.hidden ? 'reels_product_show_label' : 'reels_product_hide_label',
+            card.hidden ? 'عرض المنتج' : 'إخفاء المنتج'
+        )
+    );
 }
 
 function addReelProduct(id) {
@@ -1155,10 +1211,15 @@ function init() {
         if (!storeInitializationPromise) {
             storeInitializationPromise = refreshStoreData().then(updated => {
                 products = JSON.parse(localStorage.getItem('storeProducts')) || [];
+                const settings = JSON.parse(localStorage.getItem('storeSettings') || '{}');
+                applySiteBranding(settings);
                 initializeReelsPage();
                 return updated;
             }).catch(error => {
                 console.warn('تعذر تحديث الريلز من الإكسيل.', error);
+                products = JSON.parse(localStorage.getItem('storeProducts')) || [];
+                const settings = JSON.parse(localStorage.getItem('storeSettings') || '{}');
+                applySiteBranding(settings);
                 initializeReelsPage();
                 return false;
             });
@@ -3652,7 +3713,7 @@ function triggerAdmin(event) {
         window.location.href = 'admin.html';
         return;
     }
-    adminClickResetTimer = setTimeout(() => { adminClicks = 0; }, 2000);
+    adminClickResetTimer = setTimeout(() => { adminClicks = 0; }, 5000);
 }
 
 function setMobileNavActive(section) {
@@ -3686,6 +3747,13 @@ function resetStoreFilters() {
 // زر منتصف الشريط السفلي: الرئيسية + بوابة الدخول السري للإدارة (خمس ضغطات متتالية).
 function navigateMobileHome(event) {
     if (event) event.preventDefault();
+    navigateMobileSection('home');
+    triggerAdmin(event);
+}
+
+function navigateStoreHome(event, button) {
+    if (event) event.preventDefault();
+    animateStoreModeSwitch(event, button);
     navigateMobileSection('home');
     triggerAdmin(event);
 }

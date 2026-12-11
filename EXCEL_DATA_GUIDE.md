@@ -120,7 +120,24 @@
 
 يظهر عنوان الريلز ووصفه أسفل الفيديو، وتظهر بطاقة الصنف المرتبط في الجهة اليمنى أسفل اليمين مع خيار إخفائها أو إضافته للسلة. الضغط على الفيديو يوقفه أو يستأنف تشغيله.
 
-يستخدم زر المتجر في أعلى صفحة الريلز رمز الشعار والنص نفسهما المربوطين بإعدادات المتجر في Excel. استخدم `brand_name` لتغيير اسم المتجر، و`brand_logo_image` لتغيير صورة الشعار ومسارها. يمكن كتابة اسم الصورة من مجلد المشروع، أو مسار مباشر، أو اسم ملف موجود داخل مجلد صور Google Drive عند ضبط `drive_folder_id` و`drive_api_key`.
+### التحكم في نصوص صفحة الريلز
+كل فيديو ومحتواه يُعدّل من صفه في ورقة **Reels**، وبيانات المنتج وسعره من ورقة **Products**. أما العناوين والرسائل والأزرار العامة فتُعدّل من ورقة **Settings**:
+
+- **`reels_page_title`**: العنوان بمنتصف أعلى صفحة الريلز، مثل `ريلز مشالى`.
+- **`reels_tab_title`**: عنوان صفحة الريلز في تبويب المتصفح.
+- **`reels_home_link_label`**: النص بجوار شعار المتجر أعلى الصفحة. اسم المتجر وصورته يمكن تغييرهما من **`brand_name`** و**`brand_logo_image`**.
+- **`reels_home_link_aria_label`** و**`reels_feed_aria_label`** و**`reels_bottom_nav_aria_label`**: أوصاف روابط الصفحة وقائمة الفيديوهات والتنقل لقارئات الشاشة.
+- **`reels_loading_text`**، **`reels_empty_title`**، **`reels_empty_description`**، و**`reels_empty_link_label`**: نصوص التحميل وحالة عدم وجود فيديوهات.
+- **`reels_default_category`**: النوع الذي يظهر إذا تُرك عمود **النوع** فارغاً في صف الريلز.
+- **`reels_product_label`**، **`reels_product_show_label`**، **`reels_product_hide_label`**: تسمية زر المنتج وحالتي إظهاره وإخفائه.
+- **`reels_add_to_cart_label`** و**`reels_add_to_cart_aria_template`**: نص زر السلة الافتراضي ووصفه لقارئات الشاشة؛ اكتب `{product}` مكان اسم المنتج. إذا حُدد **نص الزر** في صف Reels، يكون له الأولوية.
+- **`reels_share_label`** و**`reels_share_aria_label`**: نص زر المشاركة ووصفه.
+- **`reels_sound_muted_label`** و**`reels_sound_unmuted_label`** و**`reels_volume_aria_label`**: أوصاف أزرار الصوت لقارئات الشاشة.
+- **`reels_playback_aria_label`**، **`reels_embed_error_text`**، **`reels_invalid_link_text`**، و**`reels_external_link_label`**: تعليمات الفيديو ورسائل الروابط غير الصالحة أو التي يتعذر تضمينها.
+- أسماء أزرار الشريط السفلي تُدار من مفاتيح **`bottom_nav_reels_label`** و**`bottom_nav_cart_label`** و**`bottom_nav_home_label`** و**`bottom_nav_maintenance_label`** و**`bottom_nav_videos_label`**.
+- **`reels_default_volume`**: مستوى الصوت الافتراضي من 0 إلى 100 عند عدم وجود مستوى محفوظ على الجهاز. اختيار الزائر من منزلق الصوت يُحفظ محلياً على جهازه.
+
+منزلق الصوت رأسي. يمكن تغيير شعار المتجر من **`brand_logo_image`**؛ اكتب اسم صورة داخل المشروع أو رابطها. ويمكن تحديد اسم العلامة من **`brand_name`**.
 
 يفتح التطبيق المثبت الصفحة الرئيسية `reels.html` تلقائيًا، ويستمر زر المتجر وزر الرئيسية في فتح صفحة الأصناف. يسحب الزائر عموديًا للريلز التالي، ويظهر تعليق واسم الصنف وزر السلة بجوار كل فيديو. يتم تحميل فيديو نشط فقط مع تكرار استخدام الإكسيل والمنتجات المحفوظة للمسح السريع.
 
@@ -202,7 +219,7 @@
 - **`footer_phone`**: رقم اتصال المحل (اختياري).
 - **`footer_description`**: عبارة تعريفية قصيرة أسفل اسم المتجر (اختياري).
 - **`footer_contact_heading`** و**`footer_social_heading`** و**`footer_policy_label`**: عناوين أقسام التذييل ورابط السياسة.
-- **`footer_facebook_url`** و**`footer_youtube_url`**: روابط صفحات المتجر؛ ويمكن إضافة **`footer_instagram_url`** و**`footer_tiktok_url`**. لا يظهر أي رمز إذا كان رابطه فارغاً.
+- روابط التواصل الاجتماعي: **`footer_facebook_url`**، **`footer_youtube_url`**، **`footer_instagram_url`**، **`footer_tiktok_url`**، **`footer_x_url`**، **`footer_telegram_url`**، **`footer_snapchat_url`**، و**`footer_linkedin_url`**. ضع رابط HTTPS كاملًا في عمود **القيمة** بجانب المفتاح المناسب؛ يظهر الرمز بجوار واتساب في التذييل عند إضافة الرابط، وتظل المنصات ذات الروابط الفارغة مخفية.
 - **`footer_whatsapp`**: رقم واتساب دولي اختياري؛ إذا تُرك فارغاً يستخدم الموقع قيمة `whatsapp`.
 
 ### طلب الصيانة وبيانات العميل

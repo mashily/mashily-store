@@ -3337,6 +3337,10 @@ button, a { touch-action: manipulation; }
 .store-footer-social-link.youtube { color: #e62117; }
 .store-footer-social-link.instagram { color: #c13584; }
 .store-footer-social-link.tiktok { color: var(--text); }
+.store-footer-social-link.x { color: var(--text); }
+.store-footer-social-link.telegram { color: #229ed9; }
+.store-footer-social-link.snapchat { color: #111; background: #fffc00; }
+.store-footer-social-link.linkedin { color: #0a66c2; }
 .store-footer-social-link.whatsapp { color: #20b86a; }
 .store-footer-bottom {
     display: flex;
@@ -4218,11 +4222,13 @@ body.reels-page {
     top: 44px;
     left: 50%;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 8px;
-    width: 210px;
-    height: 42px;
-    padding: 0 10px;
+    justify-content: space-between;
+    gap: 6px;
+    width: 56px;
+    height: 176px;
+    padding: 10px 0;
     border: 1px solid rgba(255,255,255,.18);
     border-radius: 12px;
     background: rgba(10,12,11,.92);
@@ -4233,7 +4239,10 @@ body.reels-page {
 }
 .reels-volume-popover[hidden] { display: none; }
 .reels-volume-popover input {
-    width: 150px;
+    width: 20px;
+    height: 128px;
+    writing-mode: vertical-lr;
+    direction: rtl;
     accent-color: var(--primary);
     cursor: pointer;
 }
