@@ -907,7 +907,7 @@ function getReelVideoMarkup(reel) {
     const provider = getReelProvider(source);
     const playbackLabel = getStoreSettingText('reels_playback_aria_label', 'اضغط لإيقاف الفيديو أو استئنافه');
     if (provider.type === 'file') {
-        return `<video class="reel-video" preload="metadata" loop playsinline tabindex="0" aria-label="${escapeAcademyHtml(playbackLabel)}" onclick="toggleReelPlayback(this)" onkeydown="if(event.key===' '||event.key==='Enter'){event.preventDefault();toggleReelPlayback(this)}" poster="${escapeAcademyHtml(poster)}">
+        return `<video class="reel-video" preload="metadata" playsinline tabindex="0" aria-label="${escapeAcademyHtml(playbackLabel)}" onclick="toggleReelPlayback(this)" onkeydown="if(event.key===' '||event.key==='Enter'){event.preventDefault();toggleReelPlayback(this)}" poster="${escapeAcademyHtml(poster)}">
             <source src="${escapeAcademyHtml(provider.src)}">
         </video>`;
     }
@@ -1001,6 +1001,7 @@ function initializeReelsPage() {
     const slider = document.getElementById('reels-volume-slider');
     if (slider) slider.value = String(Math.round(reelsVolume * 100));
     syncReelsSoundButton();
+    setupReelsVolumePopover();
     let reels = JSON.parse(localStorage.getItem('storeReels') || '[]').filter(isReelActive);
     if (!reels.length) {
         const emptyTitle = getStoreSettingText('reels_empty_title', 'لا توجد ريلز متاحة الآن');
@@ -1067,6 +1068,10 @@ function setupReelObserver() {
     const feed = document.getElementById('reels-feed');
     if (!feed) return;
     const items = Array.from(feed.querySelectorAll('.reel-item'));
+    items.forEach(item => {
+        const video = item.querySelector('video');
+        if (video) video.addEventListener('ended', () => advanceToNextReel(item));
+    });
     if (!('IntersectionObserver' in window)) {
         if (items[0]) activateReelItem(items[0]);
         return;
@@ -1077,6 +1082,17 @@ function setupReelObserver() {
         });
     }, {root: feed, threshold: [0.72]});
     items.forEach(item => observer.observe(item));
+}
+
+function advanceToNextReel(item) {
+    if (!isStoreSettingEnabled(getStoreSettings().reels_auto_advance, true)) return;
+    if (!item || item.dataset.reelId !== activeReelId) return;
+    const nextItem = item.nextElementSibling;
+    if (!nextItem || !nextItem.classList.contains('reel-item')) return;
+    nextItem.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'start'
+    });
 }
 
 function activateReelItem(item) {
@@ -1126,7 +1142,8 @@ function toggleAllReelsSound() {
     const button = document.querySelector('.reels-sound-button');
     if (!popover) return;
     const opening = popover.hidden;
-    popover.hidden = !opening;
+    if (opening) popover.hidden = false;
+    else closeReelsVolumePopover();
     if (button) button.setAttribute('aria-expanded', String(opening));
     if (!opening) {
         reelsMuted = !reelsMuted;
@@ -1137,6 +1154,29 @@ function toggleAllReelsSound() {
         if (!reelsMuted) video.play().catch(() => {});
     });
     syncReelsSoundButton();
+}
+
+function closeReelsVolumePopover() {
+    const popover = document.getElementById('reels-volume-popover');
+    const button = document.querySelector('.reels-sound-button');
+    if (!popover || popover.hidden) return;
+    popover.hidden = true;
+    if (button) button.setAttribute('aria-expanded', 'false');
+}
+
+function setupReelsVolumePopover() {
+    const wrap = document.querySelector('.reels-sound-wrap');
+    const popover = document.getElementById('reels-volume-popover');
+    const slider = document.getElementById('reels-volume-slider');
+    if (!wrap || !popover || !slider || popover.dataset.dismissHandlers === 'bound') return;
+    document.addEventListener('pointerdown', event => {
+        if (!popover.hidden && !wrap.contains(event.target)) closeReelsVolumePopover();
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') closeReelsVolumePopover();
+    });
+    slider.addEventListener('pointerup', closeReelsVolumePopover);
+    popover.dataset.dismissHandlers = 'bound';
 }
 
 function setReelsVolume(value) {

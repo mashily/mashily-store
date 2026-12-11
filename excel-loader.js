@@ -655,6 +655,7 @@ function buildStoreWorkbook() {
         { 'المفتاح': 'reels_sound_unmuted_label', 'القيمة': settings.reels_sound_unmuted_label || 'كتم الصوت', 'الوصف': 'وصف زر الصوت عندما يكون الصوت يعمل' },
         { 'المفتاح': 'reels_volume_aria_label', 'القيمة': settings.reels_volume_aria_label || 'مستوى صوت الفيديو', 'الوصف': 'وصف منزلق مستوى الصوت لقارئات الشاشة' },
         { 'المفتاح': 'reels_default_volume', 'القيمة': settings.reels_default_volume !== undefined && settings.reels_default_volume !== '' ? settings.reels_default_volume : '100', 'الوصف': 'مستوى الصوت الافتراضي من 0 إلى 100؛ يطبق إذا لم يحفظ الجهاز اختياراً سابقاً' },
+        { 'المفتاح': 'reels_auto_advance', 'القيمة': settings.reels_auto_advance !== undefined ? settings.reels_auto_advance : 'نعم', 'الوصف': 'الانتقال تلقائياً للريلز التالي عند انتهاء فيديو مباشر؛ نعم أو لا' },
         { 'المفتاح': 'reels_default_category', 'القيمة': settings.reels_default_category || 'عرض', 'الوصف': 'نوع افتراضي يظهر إذا تُرك عمود النوع فارغاً في ورقة Reels' },
         { 'المفتاح': 'reels_product_label', 'القيمة': settings.reels_product_label || 'المنتج', 'الوصف': 'النص على زر إظهار أو إخفاء المنتج المرتبط بالريلز' },
         { 'المفتاح': 'reels_product_show_label', 'القيمة': settings.reels_product_show_label || 'عرض المنتج', 'الوصف': 'وصف زر إظهار بطاقة المنتج لقارئات الشاشة' },
