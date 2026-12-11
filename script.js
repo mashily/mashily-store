@@ -744,6 +744,7 @@ function applySiteBranding(settings) {
 
     const textValues = {
         'site-brand-name': brandName,
+        'reels-store-label': `متجر ${brandName}`,
         'store-academy-name': academyName,
         'academy-store-name': `متجر ${brandName}`,
         'academy-page-name': academyName,
@@ -991,8 +992,8 @@ function initializeReelsPage() {
             </div>
             <div class="reel-side-actions">
                 ${productActionMarkup}
-                <button type="button" onclick="shareReel(${JSON.stringify(String(reel.id))})" aria-label="مشاركة"><i class="fab fa-whatsapp"></i><span>شارك</span></button>
             </div>
+            <button type="button" class="reel-share-button" onclick="shareReel(${JSON.stringify(String(reel.id))})" aria-label="مشاركة الريلز عبر واتساب"><i class="fab fa-whatsapp" aria-hidden="true"></i><span>شارك</span></button>
             <div class="reel-product-area">
                 ${productMarkup}
             </div>
@@ -1649,9 +1650,14 @@ function launchCampaignCelebration(durationSeconds, decorations = ['🎈', '❤�
 
 // --- وظائف الثيمات ---
 function toggleThemeMenu(event) {
-    event.stopPropagation();
+    if (event) event.stopPropagation();
     const menu = document.getElementById('theme-menu');
-    menu.style.display = menu.style.display === 'none' ? 'grid' : 'none';
+    if (!menu) return;
+    menu.style.display = menu.style.display === 'grid' ? 'none' : 'grid';
+    if (menu.style.display === 'grid') {
+        const selected = document.documentElement.getAttribute('data-theme') || localStorage.getItem('theme') || 'dark';
+        syncThemeMenuSelection(selected);
+    }
 }
 
 function syncThemeMenuSelection(themeName) {
@@ -1720,6 +1726,7 @@ function setTheme(themeName, event) {
         button.classList.toggle('active', active);
         button.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
+    syncThemeMenuSelection(themeName);
     
     // إغلاق القائمة
     const menu = document.getElementById('theme-menu');
