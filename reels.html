@@ -16,9 +16,16 @@
             <span id="reels-store-label">المتجر</span>
         </a>
         <strong>ريلز مشالى</strong>
-        <button type="button" class="reels-sound-button" onclick="toggleAllReelsSound()" aria-label="تشغيل الصوت">
-            <i class="fas fa-volume-mute" aria-hidden="true"></i>
-        </button>
+        <div class="reels-sound-wrap">
+            <button type="button" class="reels-sound-button" onclick="toggleAllReelsSound()" aria-label="تشغيل الصوت" aria-expanded="false">
+                <i class="fas fa-volume-up" aria-hidden="true"></i>
+            </button>
+            <div id="reels-volume-popover" class="reels-volume-popover" hidden>
+                <i class="fas fa-volume-low" aria-hidden="true"></i>
+                <input id="reels-volume-slider" type="range" min="0" max="100" step="1" value="100" aria-label="مستوى صوت الفيديو" oninput="setReelsVolume(this.value)">
+                <i class="fas fa-volume-high" aria-hidden="true"></i>
+            </div>
+        </div>
     </div>
 
     <main id="reels-feed" class="reels-feed" aria-label="فيديوهات ريلز المتجر">

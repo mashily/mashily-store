@@ -4222,6 +4222,36 @@ body.reels-page {
     cursor: pointer;
     backdrop-filter: blur(8px);
 }
+.reels-sound-wrap {
+    grid-column: 3;
+    position: relative;
+    justify-self: end;
+}
+.reels-sound-wrap .reels-sound-button { grid-column: auto; }
+.reels-volume-popover {
+    position: absolute;
+    top: 44px;
+    left: 50%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 210px;
+    height: 42px;
+    padding: 0 10px;
+    border: 1px solid rgba(255,255,255,.18);
+    border-radius: 12px;
+    background: rgba(10,12,11,.92);
+    color: #fff;
+    transform: translateX(-50%);
+    box-shadow: 0 8px 22px rgba(0,0,0,.32);
+    backdrop-filter: blur(12px);
+}
+.reels-volume-popover[hidden] { display: none; }
+.reels-volume-popover input {
+    width: 150px;
+    accent-color: var(--primary);
+    cursor: pointer;
+}
 .reels-feed {
     height: 100dvh;
     overflow-y: auto;
@@ -4351,14 +4381,13 @@ body.reels-page {
     width: auto;
     max-height: 42%;
     overflow: hidden;
-    padding: 10px 12px;
-    border: 1px solid rgba(255,255,255,.16);
-    border-radius: 12px;
-    background: rgba(8,12,10,.68);
-    text-shadow: 0 2px 8px #000;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    text-shadow: 0 2px 5px #000, 0 0 10px rgba(0,0,0,.9);
     text-align: right;
     pointer-events: none;
-    backdrop-filter: blur(8px);
 }
 .reel-category {
     display: inline-flex;

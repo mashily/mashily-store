@@ -854,7 +854,8 @@ function applySiteBranding(settings) {
     initializeOneSignalPush(settings);
 }
 
-let reelsMuted = true;
+let reelsMuted = false;
+let reelsVolume = 1;
 let activeReelId = '';
 
 function isReelActive(reel) {
@@ -884,7 +885,7 @@ function getReelVideoMarkup(reel) {
     const source = String(reel.url || '').trim();
     const provider = getReelProvider(source);
     if (provider.type === 'file') {
-        return `<video class="reel-video" muted preload="metadata" loop playsinline tabindex="0" aria-label="اضغط لإيقاف الفيديو أو استئنافه" onclick="toggleReelPlayback(this)" onkeydown="if(event.key===' '||event.key==='Enter'){event.preventDefault();toggleReelPlayback(this)}" poster="${escapeAcademyHtml(poster)}">
+        return `<video class="reel-video" preload="metadata" loop playsinline tabindex="0" aria-label="اضغط لإيقاف الفيديو أو استئنافه" onclick="toggleReelPlayback(this)" onkeydown="if(event.key===' '||event.key==='Enter'){event.preventDefault();toggleReelPlayback(this)}" poster="${escapeAcademyHtml(poster)}">
             <source src="${escapeAcademyHtml(provider.src)}">
         </video>`;
     }
@@ -920,8 +921,8 @@ function getReelProvider(source) {
     if (youtube.type === 'youtube') {
         const embedUrl = new URL(youtube.src);
         embedUrl.searchParams.set('autoplay', '1');
-        embedUrl.searchParams.set('mute', '1');
         embedUrl.searchParams.set('controls', '1');
+        embedUrl.searchParams.set('enablejsapi', '1');
         return {type: 'embed', src: embedUrl.href};
     }
 
@@ -950,7 +951,7 @@ function getReelProvider(source) {
 
     if (host === 'vimeo.com' || host === 'player.vimeo.com') {
         const match = path.match(/\/(?:video\/)?(\d+)/i);
-        if (match) return {type: 'embed', src: `https://player.vimeo.com/video/${encodeURIComponent(match[1])}?autoplay=1&muted=1&title=0&byline=0`};
+        if (match)         return {type: 'embed', src: `https://player.vimeo.com/video/${encodeURIComponent(match[1])}?autoplay=1&title=0&byline=0`};
     }
 
     if (/\.(mp4|webm|ogg|m4v)(?:$|[?#])/i.test(url.href)) return {type: 'file', src: url.href};
@@ -960,6 +961,17 @@ function getReelProvider(source) {
 function initializeReelsPage() {
     const feed = document.getElementById('reels-feed');
     if (!feed) return;
+    const savedVolume = Number(localStorage.getItem('mashily_reels_volume'));
+    if (Number.isFinite(savedVolume) && savedVolume >= 0 && savedVolume <= 1) {
+        reelsVolume = savedVolume;
+        reelsMuted = savedVolume === 0;
+    } else {
+        reelsVolume = 1;
+        reelsMuted = false;
+    }
+    const slider = document.getElementById('reels-volume-slider');
+    if (slider) slider.value = String(Math.round(reelsVolume * 100));
+    syncReelsSoundButton();
     let reels = JSON.parse(localStorage.getItem('storeReels') || '[]').filter(isReelActive);
     if (!reels.length) {
         feed.innerHTML = `<div class="reels-empty"><i class="fas fa-clapperboard"></i><h1>لا توجد ريلز متاحة الآن</h1><p>أضف روابط الفيديو إلى ورقة Reels في الإكسيل.</p><a href="index.html">العودة إلى المتجر</a></div>`;
@@ -1041,7 +1053,14 @@ function activateReelItem(item) {
     const video = item.querySelector('video');
     if (video) {
         video.muted = reelsMuted;
-        video.play().then(() => item.classList.remove('is-paused-by-user')).catch(() => {});
+        video.volume = reelsVolume;
+        video.play().then(() => item.classList.remove('is-paused-by-user')).catch(() => {
+            if (!reelsMuted) {
+                reelsMuted = true;
+                video.muted = true;
+                syncReelsSoundButton();
+            }
+        });
     }
     const iframe = item.querySelector('.reel-embed iframe[data-reel-src]');
     if (iframe && !iframe.hasAttribute('src')) iframe.src = iframe.dataset.reelSrc;
@@ -1059,13 +1078,49 @@ function toggleReelPlayback(video) {
 }
 
 function toggleAllReelsSound() {
-    reelsMuted = !reelsMuted;
-    document.querySelectorAll('.reel-item video').forEach(video => video.muted = reelsMuted);
+    const popover = document.getElementById('reels-volume-popover');
     const button = document.querySelector('.reels-sound-button');
-    if (button) {
-        button.innerHTML = `<i class="fas ${reelsMuted ? 'fa-volume-mute' : 'fa-volume-up'}" aria-hidden="true"></i>`;
-        button.setAttribute('aria-label', reelsMuted ? 'تشغيل الصوت' : 'كتم الصوت');
+    if (!popover) return;
+    const opening = popover.hidden;
+    popover.hidden = !opening;
+    if (button) button.setAttribute('aria-expanded', String(opening));
+    if (!opening) {
+        reelsMuted = !reelsMuted;
     }
+    document.querySelectorAll('.reel-item video').forEach(video => {
+        video.muted = reelsMuted;
+        video.volume = reelsMuted ? 0 : reelsVolume;
+        if (!reelsMuted) video.play().catch(() => {});
+    });
+    syncReelsSoundButton();
+}
+
+function setReelsVolume(value) {
+    const volume = Math.max(0, Math.min(100, Number(value) || 0)) / 100;
+    reelsVolume = volume;
+    reelsMuted = volume === 0;
+    localStorage.setItem('mashily_reels_volume', String(volume));
+    document.querySelectorAll('.reel-item video').forEach(video => {
+        video.volume = volume;
+        video.muted = reelsMuted;
+    });
+    document.querySelectorAll('.reel-embed iframe').forEach(iframe => {
+        try {
+            iframe.contentWindow.postMessage(JSON.stringify({
+                event: 'command',
+                func: reelsMuted ? 'mute' : 'setVolume',
+                args: reelsMuted ? [] : [Math.round(volume * 100)]
+            }), '*');
+        } catch (error) {}
+    });
+    syncReelsSoundButton();
+}
+
+function syncReelsSoundButton() {
+    const button = document.querySelector('.reels-sound-button');
+    if (!button) return;
+    button.innerHTML = `<i class="fas ${reelsMuted || reelsVolume === 0 ? 'fa-volume-mute' : 'fa-volume-up'}" aria-hidden="true"></i>`;
+    button.setAttribute('aria-label', reelsMuted ? 'تشغيل الصوت' : 'كتم الصوت');
 }
 
 function toggleReelProductCard(button) {
