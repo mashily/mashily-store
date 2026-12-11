@@ -1683,9 +1683,13 @@
                 </button>
 
                 <h3 style="margin-top: 30px;"><i class="fab fa-whatsapp" style="color:#25d366;"></i> كتالوج واتساب بيزنس / Meta Commerce</h3>
-                <p>أنشئ ملفاً محدثاً من ورقة <b>Products</b> داخل <b>store-data.xlsx</b>، ثم ارفعه إلى كتالوج Meta.</p>
+                <p>افحص أحدث ورقة <b>Products</b> في <b>store-data.xlsx</b> أولاً. يعرض التقرير المنتجات والحقول التي تحتاج استكمالاً قبل تنزيل ملف Meta.</p>
                 <button id="export-whatsapp-catalog-btn" class="btn btn-success" style="background:#25a95b; font-size:1rem; padding:12px 25px;" onclick="exportWhatsAppCatalog(this)">
-                    <i class="fas fa-file-csv"></i> تصدير كتالوج واتساب (store-products.csv)
+                    <i class="fas fa-clipboard-check"></i> فحص أحدث Excel وتجهيز التقرير
+                </button>
+                <div id="whatsapp-catalog-report" class="alert alert-info" role="status" aria-live="polite" hidden style="margin-top:15px;"></div>
+                <button id="download-whatsapp-catalog-btn" class="btn btn-success" style="display:none; margin-top:10px; background:#25a95b; font-size:1rem; padding:12px 25px;" onclick="downloadWhatsAppCatalog()">
+                    <i class="fas fa-file-csv"></i> تنزيل كتالوج Meta (store-products.csv)
                 </button>
                 
                 <h3 style="margin-top: 30px;"><i class="fas fa-upload"></i> استيراد البيانات</h3>
@@ -3144,75 +3148,328 @@
             setTimeout(() => printWindow.print(), 300);
         }
 
-        async function exportWhatsAppCatalog(button) {
-            if (typeof fetchStoreFromExcel !== 'function') {
-                showAlert('محمل ملف Excel غير متاح. أعد تحميل لوحة الإدارة وحاول مجدداً.', 'error');
-                return;
-            }
+        const META_CATALOG_HEADERS = [
+            'id', 'title', 'description', 'availability', 'condition', 'price', 'sale_price',
+            'link', 'image_link', 'additional_image_link', 'product_type', 'custom_label_0', 'custom_label_1'
+        ];
+        const CATALOG_STORE_URL = 'https://mashily.github.io/mashily-store/';
+        let preparedWhatsAppCatalog = '';
+        let preparedWhatsAppCatalogProductsCount = 0;
 
-            const originalMarkup = button.innerHTML;
-            button.disabled = true;
-            button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جارٍ تجهيز الكتالوج من Excel...';
-            try {
-                const storeData = await fetchStoreFromExcel();
-                if (!storeData || !Array.isArray(storeData.products) || storeData.products.length === 0) {
-                    throw new Error('تعذر قراءة منتجات من ورقة Products في store-data.xlsx.');
+        function escapeCatalogHtml(value) {
+            return String(value == null ? '' : value).replace(/[&<>"']/g, character => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[character]);
+        }
+
+        function getCatalogValue(row, aliases) {
+            for (const key of aliases) {
+                if (Object.prototype.hasOwnProperty.call(row, key) && row[key] !== null && row[key] !== undefined) {
+                    return row[key];
                 }
+            }
+            return '';
+        }
 
-                const headers = [
-                    'id', 'title', 'price', 'sale_price', 'description', 'image_link',
-                    'additional_image_link', 'product_type', 'availability', 'condition',
-                    'custom_label_0', 'custom_label_1', 'end', 'فيديوهات (|)', 'التقييم', 'عدد التقييمات'
-                ];
-                const quoteCell = value => `"${String(value == null ? '' : value).replace(/"/g, '""')}"`;
-                const rows = storeData.products.map(product => {
-                    const images = Array.isArray(product.images)
-                        ? [...new Set(product.images.map(image => String(image || '').trim()).filter(Boolean))]
-                        : [];
-                    if (!images.length && product.image) images.push(String(product.image).trim());
-                    const price = Number(product.price) || 0;
-                    const originalPrice = Number(product.originalPrice) || 0;
-                    const hasDiscount = originalPrice > price;
-                    const availability = product.stock === 'out' ? 'out of stock' : 'in stock';
-                    const fields = [
-                        product.id,
-                        product.name,
-                        `${hasDiscount ? originalPrice : price} EGP`,
-                        hasDiscount ? `${price} EGP` : '',
-                        product.description || '',
-                        images.join('\n'),
-                        images.join('\n'),
-                        product.category || '',
-                        availability,
-                        'new',
-                        Array.isArray(product.tags) ? product.tags.join(' | ') : '',
-                        Array.isArray(product.specs) ? product.specs.join('\n') : '',
-                        product.offerEnds || '',
-                        Array.isArray(product.videos) ? product.videos.join('|') : '',
-                        Number(product.rating) || '',
-                        Number(product.reviewCount) || ''
-                    ];
-                    return fields.map(quoteCell).join(';');
-                });
+        function splitCatalogImages(value) {
+            if (Array.isArray(value)) return value.flatMap(splitCatalogImages);
+            return String(value == null ? '' : value)
+                .split(/[|\r\n]+/)
+                .map(item => item.trim())
+                .filter(Boolean);
+        }
 
-                const csv = `\uFEFF${headers.map(quoteCell).join(';')}\r\n${rows.join('\r\n')}`;
-                const file = new Blob([csv], {type: 'text/csv;charset=utf-8'});
-                const url = URL.createObjectURL(file);
-                const link = document.createElement('a');
-                link.href = url;
-                link.download = 'store-products.csv';
-                document.body.appendChild(link);
-                link.click();
-                link.remove();
-                setTimeout(() => URL.revokeObjectURL(url), 1000);
-                showAlert(`تم تصدير كتالوج واتساب من ${storeData.products.length} منتجاً إلى store-products.csv. ارفع الملف إلى Commerce Manager لتحديث الكتالوج.`, 'success');
+        function normalizeCatalogImageUrl(value) {
+            const source = String(value == null ? '' : value).trim();
+            if (!source) return {url: '', error: 'مسار الصورة فارغ'};
+            if (/^(?:data:|blob:|file:)/i.test(source)) return {url: '', error: 'الصورة ليست رابط HTTPS عامًا'};
+
+            let url;
+            try {
+                url = new URL(source, CATALOG_STORE_URL);
             } catch (error) {
-                console.error('تعذر تصدير كتالوج واتساب من ملف Excel:', error);
-                showAlert(error instanceof Error ? error.message : 'تعذر تصدير كتالوج واتساب.', 'error');
+                return {url: '', error: 'صيغة رابط الصورة غير صالحة'};
+            }
+            if (url.protocol !== 'https:') return {url: '', error: 'رابط الصورة يجب أن يستخدم HTTPS'};
+
+            const host = url.hostname.toLowerCase().replace(/^www\./, '');
+            if (host === 'drive.google.com') {
+                const match = url.pathname.match(/\/file\/d\/([^/]+)/i);
+                const fileId = match ? match[1] : url.searchParams.get('id');
+                if (!fileId) return {url: '', error: 'رابط Google Drive لا يحتوي معرف ملف'};
+                url = new URL(`https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w1200`);
+            }
+            return {url: url.href, error: ''};
+        }
+
+        function verifyCatalogImageUrl(url) {
+            return new Promise(resolve => {
+                const image = new Image();
+                let settled = false;
+                const finish = result => {
+                    if (settled) return;
+                    settled = true;
+                    clearTimeout(timeout);
+                    image.onload = null;
+                    image.onerror = null;
+                    resolve(result);
+                };
+                const timeout = setTimeout(() => finish(false), 10000);
+                image.referrerPolicy = 'no-referrer';
+                image.onload = () => finish(true);
+                image.onerror = () => finish(false);
+                image.src = url;
+            });
+        }
+
+        async function checkCatalogImages(urls) {
+            const uniqueUrls = [...new Set(urls)];
+            const results = new Map();
+            let nextIndex = 0;
+            const workerCount = Math.min(8, uniqueUrls.length);
+            await Promise.all(Array.from({length: workerCount}, async () => {
+                while (nextIndex < uniqueUrls.length) {
+                    const index = nextIndex++;
+                    results.set(uniqueUrls[index], await verifyCatalogImageUrl(uniqueUrls[index]));
+                }
+            }));
+            return results;
+        }
+
+        function parseCatalogAmount(value) {
+            if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+            const text = String(value == null ? '' : value).trim().replace(/,/g, '');
+            if (!text) return null;
+            const amount = Number(text);
+            return Number.isFinite(amount) ? amount : null;
+        }
+
+        function normalizeCatalogAvailability(value) {
+            const status = String(value == null ? '' : value).trim().toLowerCase()
+                .replace(/[\u064B-\u065F\u0670]/g, '')
+                .replace(/[إأآ]/g, 'ا')
+                .replace(/\s+/g, ' ');
+            if (['in stock', 'متوفر', 'متاح', 'yes', 'true', 'نعم', '1'].includes(status)) return 'in stock';
+            if (['out', 'out of stock', 'out_of_stock', 'sold out', 'unavailable', 'not available',
+                'غير متوفر', 'غير متاح', 'نفد', 'نفذ المخزون', 'نفذت الكمية', 'لا', 'no', 'false', '0'].includes(status)) {
+                return 'out of stock';
+            }
+            return '';
+        }
+
+        function normalizeCatalogCondition(value) {
+            const condition = String(value == null ? '' : value).trim().toLowerCase();
+            if (['new', 'جديد', 'جديدة'].includes(condition)) return 'new';
+            if (['used', 'مستعمل', 'مستعملة'].includes(condition)) return 'used';
+            return '';
+        }
+
+        function formatCatalogAmount(value) {
+            return `${String(value)} EGP`;
+        }
+
+        function quoteCatalogCell(value) {
+            return `"${String(value == null ? '' : value).replace(/"/g, '""')}"`;
+        }
+
+        async function buildWhatsAppCatalog(workbook) {
+            const sheet = workbook.Sheets.Products;
+            if (!sheet) throw new Error('ورقة Products غير موجودة في store-data.xlsx.');
+            const headerRows = XLSX.utils.sheet_to_json(sheet, {header: 1, blankrows: false, defval: ''});
+            const headers = (headerRows[0] || []).map(header => String(header || '').trim());
+            if (!headers.length) throw new Error('ورقة Products لا تحتوي صف عناوين.');
+
+            const headerCounts = new Map();
+            headers.forEach(header => {
+                const normalized = header.toLowerCase();
+                if (normalized) headerCounts.set(normalized, (headerCounts.get(normalized) || 0) + 1);
+            });
+            const duplicateHeaders = [...headerCounts.entries()].filter(([, count]) => count > 1).map(([name]) => name);
+            const rawRows = XLSX.utils.sheet_to_json(sheet, {defval: '', raw: true, blankrows: false})
+                .filter(row => {
+                    const values = Object.values(row);
+                    if (!values.some(value => String(value == null ? '' : value).trim())) return false;
+                    const first = values[0];
+                    return !(typeof first === 'string' && first.trim().startsWith('💡'));
+                });
+            if (!rawRows.length) throw new Error('لم يتم العثور على منتجات في ورقة Products.');
+
+            const idCounts = new Map();
+            const products = rawRows.map(row => {
+                const id = String(getCatalogValue(row, ['id', 'معرف المنتج', 'رقم المنتج'])).trim();
+                if (id) idCounts.set(id, (idCounts.get(id) || 0) + 1);
+                const mainField = getCatalogValue(row, ['image_link', 'رابط الصورة الرئيسية', 'صورة الصنف']);
+                const legacyImageName = getCatalogValue(row, ['اسم الصورة']);
+                const additionalField = getCatalogValue(row, ['additional_image_link', 'روابط صور إضافية', 'صور إضافية']);
+                const sources = [...splitCatalogImages(legacyImageName), ...splitCatalogImages(mainField), ...splitCatalogImages(additionalField)];
+                const normalizedImages = [];
+                const invalidImages = [];
+                const seen = new Set();
+                sources.forEach(source => {
+                    const result = normalizeCatalogImageUrl(source);
+                    if (result.error) {
+                        invalidImages.push({source, error: result.error});
+                    } else if (!seen.has(result.url)) {
+                        seen.add(result.url);
+                        normalizedImages.push(result.url);
+                    }
+                });
+                const currentPriceRaw = getCatalogValue(row, ['price', 'السعر']);
+                const originalPriceRaw = getCatalogValue(row, ['original_price', 'sale_price', 'السعر الأصلي', 'السعر قبل الخصم']);
+                const currentPrice = parseCatalogAmount(currentPriceRaw);
+                const originalPrice = parseCatalogAmount(originalPriceRaw);
+                const conditionRaw = getCatalogValue(row, ['condition']);
+                const availabilityRaw = getCatalogValue(row, ['availability']);
+                const statusRaw = getCatalogValue(row, ['status', 'الحالة']);
+                const title = String(getCatalogValue(row, ['title', 'name', 'الاسم', 'اسم المنتج'])).trim();
+                const description = String(getCatalogValue(row, ['description', 'الوصف', 'desc'])).trim();
+                const validId = Boolean(id) && !/[\u0000-\u001F\u007F]/.test(id);
+                return {
+                    id,
+                    validId,
+                    title,
+                    description,
+                    currentPrice,
+                    originalPrice,
+                    availability: normalizeCatalogAvailability(availabilityRaw),
+                    condition: normalizeCatalogCondition(conditionRaw),
+                    conditionRaw: String(conditionRaw == null ? '' : conditionRaw).trim(),
+                    statusRaw: String(statusRaw == null ? '' : statusRaw).trim(),
+                    productType: String(getCatalogValue(row, ['product_type', 'الصنف', 'category'])).trim(),
+                    customLabel0: String(getCatalogValue(row, ['custom_label_0'])).trim(),
+                    customLabel1: String(getCatalogValue(row, ['custom_label_1'])).trim(),
+                    imageUrls: normalizedImages,
+                    invalidImages,
+                    issues: []
+                };
+            });
+
+            const imageAvailability = await checkCatalogImages(products.flatMap(product => product.imageUrls));
+            const issueRows = [];
+            products.forEach(product => {
+                const issue = text => product.issues.push(text);
+                const duplicateId = product.id && idCounts.get(product.id) > 1;
+                if (!product.validId) issue('معرّف ID مفقود أو غير صالح');
+                if (duplicateId) issue('معرّف ID مكرر');
+                if (!product.title) issue('اسم المنتج مفقود');
+                if (!product.description) issue('الوصف مفقود');
+                if (product.currentPrice === null || product.currentPrice <= 0) issue('السعر الحالي مفقود أو غير صالح');
+                if (!product.availability) issue(`التوفر مفقود أو غير معروف (${product.statusRaw || 'حقل availability فارغ'})`);
+                if (!product.condition) {
+                    issue(product.conditionRaw ? `حالة Meta غير معروفة (${product.conditionRaw})` : 'حالة Meta مفقودة');
+                }
+                if (!product.imageUrls.length && !product.invalidImages.length) issue('رابط الصورة مفقود');
+                product.invalidImages.forEach(image => issue(`رابط صورة غير صالح: ${image.source} (${image.error})`));
+                const reachableImages = product.imageUrls.filter(url => imageAvailability.get(url));
+                product.imageUrls.forEach(url => {
+                    if (!imageAvailability.get(url)) issue(`الصورة لا تُحمّل دون تسجيل دخول أو انتهت مهلة الفحص: ${url}`);
+                });
+                if (!reachableImages.length) issue('لا توجد صورة HTTPS متاحة لإضافتها إلى الكتالوج');
+                if (product.originalPrice !== null && product.currentPrice !== null
+                    && product.originalPrice > 0 && product.originalPrice < product.currentPrice) {
+                    issue('السعر الأصلي أقل من سعر البيع؛ راجع القيم قبل اعتماد الخصم');
+                }
+                if (product.issues.length) issueRows.push(product);
+                product.reachableImages = reachableImages.map(url => url.replace(/,/g, '%2C'));
+                const hasDiscount = product.originalPrice !== null && product.currentPrice !== null
+                    && product.originalPrice > product.currentPrice;
+                product.metaPrice = hasDiscount ? product.originalPrice : product.currentPrice;
+                product.metaSalePrice = hasDiscount ? product.currentPrice : '';
+                product.productLink = product.validId && !duplicateId
+                    ? `${CATALOG_STORE_URL}#product-${encodeURIComponent(product.id)}`
+                    : '';
+            });
+
+            const csvRows = products.map(product => {
+                const [primaryImage = '', ...additionalImages] = product.reachableImages || [];
+                const cells = [
+                    product.id,
+                    product.title,
+                    product.description,
+                    product.availability,
+                    product.condition,
+                    product.metaPrice === null ? '' : formatCatalogAmount(product.metaPrice),
+                    product.metaSalePrice === '' ? '' : formatCatalogAmount(product.metaSalePrice),
+                    product.productLink,
+                    primaryImage,
+                    additionalImages.join(','),
+                    product.productType,
+                    product.customLabel0,
+                    product.customLabel1
+                ];
+                return cells.map(quoteCatalogCell).join(',');
+            });
+            const csv = `\uFEFF${META_CATALOG_HEADERS.map(quoteCatalogCell).join(',')}\r\n${csvRows.join('\r\n')}`;
+            return {csv, products, issueRows, duplicateHeaders};
+        }
+
+        function renderWhatsAppCatalogReport(result) {
+            const report = document.getElementById('whatsapp-catalog-report');
+            const downloadButton = document.getElementById('download-whatsapp-catalog-btn');
+            if (!report || !downloadButton) return;
+            const issueList = result.issueRows.length
+                ? `<ul style="margin:8px 0 0;padding-right:24px;">${result.issueRows.map(product => {
+                    const identity = product.id ? `ID ${escapeCatalogHtml(product.id)}` : 'ID غير موجود';
+                    const name = product.title ? ` — ${escapeCatalogHtml(product.title)}` : '';
+                    return `<li><strong>${identity}${name}</strong>: ${product.issues.map(escapeCatalogHtml).join('؛ ')}</li>`;
+                }).join('')}</ul>`
+                : '<p style="margin:8px 0 0;">لا توجد حقول ناقصة في المنتجات المفحوصة.</p>';
+            const duplicateHeaderNotice = result.duplicateHeaders.length
+                ? `<p><strong>عناوين أعمدة مكررة:</strong> ${result.duplicateHeaders.map(escapeCatalogHtml).join('، ')}</p>`
+                : '';
+            report.innerHTML = `
+                <strong>تقرير كتالوج Meta من أحدث ملف Excel</strong>
+                <p style="margin:8px 0 0;">المنتجات في Excel: ${result.products.length} — الصفوف التي ستُصدّر: ${result.products.length} — منتجات تحتاج استكمالاً: ${result.issueRows.length}</p>
+                <p style="margin:8px 0 0;">لن تُحذف المنتجات الناقصة؛ قد يرفض Meta السجلات ذات الحقول الإلزامية الفارغة. فحص الصورة يثبت إمكانية تحميلها من هذا المتصفح دون إحالة، ولا يضمن قرار زاحف Meta.</p>
+                ${duplicateHeaderNotice}
+                <strong>المنتجات والحقول المطلوب مراجعتها:</strong>
+                ${issueList}`;
+            report.hidden = false;
+            downloadButton.style.display = 'inline-block';
+        }
+
+        async function exportWhatsAppCatalog(button) {
+            const originalMarkup = button.innerHTML;
+            const downloadButton = document.getElementById('download-whatsapp-catalog-btn');
+            const report = document.getElementById('whatsapp-catalog-report');
+            button.disabled = true;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جارٍ فحص أحدث Excel وروابط الصور...';
+            preparedWhatsAppCatalog = '';
+            preparedWhatsAppCatalogProductsCount = 0;
+            if (downloadButton) downloadButton.style.display = 'none';
+            if (report) report.hidden = true;
+            try {
+                const response = await fetch(`store-data.xlsx?catalog=${Date.now()}`, {cache: 'no-store'});
+                if (!response.ok) throw new Error(`تعذر تحميل store-data.xlsx (HTTP ${response.status}).`);
+                const workbook = XLSX.read(await response.arrayBuffer(), {type: 'array', cellDates: false});
+                const result = await buildWhatsAppCatalog(workbook);
+                preparedWhatsAppCatalog = result.csv;
+                preparedWhatsAppCatalogProductsCount = result.products.length;
+                renderWhatsAppCatalogReport(result);
+            } catch (error) {
+                console.error('تعذر فحص أو تجهيز كتالوج Meta من Excel:', error);
+                showAlert(error instanceof Error ? error.message : 'تعذر فحص كتالوج Meta.', 'error');
             } finally {
                 button.disabled = false;
                 button.innerHTML = originalMarkup;
             }
+        }
+
+        function downloadWhatsAppCatalog() {
+            if (!preparedWhatsAppCatalog) {
+                showAlert('افحص أحدث ملف Excel قبل تنزيل الكتالوج.', 'error');
+                return;
+            }
+            const file = new Blob([preparedWhatsAppCatalog], {type: 'text/csv;charset=utf-8'});
+            const url = URL.createObjectURL(file);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'store-products.csv';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showAlert(`تم تنزيل store-products.csv من أحدث Excel؛ عدد المنتجات المصدرة: ${preparedWhatsAppCatalogProductsCount}. راجع تقرير الحقول الناقصة قبل رفع الملف إلى Commerce Manager.`, 'success');
         }
 
         function downloadExcelTemplate() {

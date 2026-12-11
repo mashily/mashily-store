@@ -175,6 +175,7 @@ async function fetchStoreFromExcel() {
 
         // ---- المنتجات ----
         const prodRows = sheetToObjects(wb.Sheets['Products']);
+        const hasStatusColumn = prodRows.some(row => Object.prototype.hasOwnProperty.call(row, 'status'));
         data.products = prodRows.map(r => {
             const imageName = String(getFirstValue(r, ['اسم الصورة']) || '').trim();
             const primaryImage = getFirstValue(r, ['اسم الصورة', 'image_link', 'صورة الصنف', 'الصورة', 'image_path']);
@@ -183,14 +184,17 @@ async function fetchStoreFromExcel() {
                 id: r['id'] !== undefined && r['id'] !== '' ? r['id'] : (Date.now() + Math.floor(Math.random()*100000)),
                 name: getFirstValue(r, ['title', 'الاسم', 'name']),
                 price: parseNum(r['price']),
-                originalPrice: parseNum(r['sale_price']) || null,
+                originalPrice: parseNum(getFirstValue(r, ['original_price', 'sale_price'])) || null,
                 description: getFirstValue(r, ['description', 'الوصف', 'desc']),
                 image: images[0] || '',
                 imageName,
                 images,
                 category: getFirstValue(r, ['product_type', 'الصنف', 'category']) || 'الكل',
                 stock: parseStock(r['availability'], getFirstValue(r, ['المخزون', 'quantity', 'stock_quantity'])),
-                status: getFirstValue(r, ['condition', 'الحالة', 'status']),
+                status: hasStatusColumn
+                    ? getFirstValue(r, ['status', 'الحالة'])
+                    : getFirstValue(r, ['condition', 'الحالة', 'status']),
+                condition: hasStatusColumn ? getFirstValue(r, ['condition']) : '',
                 tags: parseSplit(r['custom_label_0']),
                 specs: parseSplit(r['custom_label_1']),
                 offerStarts: getFirstValue(r, ['offer_start', 'بداية العرض', 'offerStarts']),
@@ -456,28 +460,32 @@ function buildStoreWorkbook() {
     const wb = XLSX.utils.book_new();
 
     // المنتجات
-    const prodRows = products.map(p => ({
-        id: p.id,
-        title: p.name,
-        price: p.price,
-        sale_price: p.originalPrice || '',
-        description: p.description || '',
-        image_link: p.imageName ? '' : (p.image || ''),
-        'اسم الصورة': p.imageName || '',
-        additional_image_link: (p.images || []).join('|'),
-        product_type: p.category || '',
-        availability: p.stock === 'out' ? 'out of stock' : 'in stock',
-        'المخزون': p.stock !== null && p.stock !== '' && Number.isFinite(Number(p.stock)) ? Number(p.stock) : '',
-        condition: p.status || 'new',
-        custom_label_0: (p.tags || []).join('|'),
-        custom_label_1: (p.specs || []).join('|'),
-        offer_start: p.offerStarts || '',
-        end: p.offerEnds || '',
-        'عرض متحرك': p.showInOffers === null || p.showInOffers === undefined ? '' : (p.showInOffers ? 'نعم' : 'لا'),
-        'فيديوهات (|)': (p.videos || []).join('|'),
-        التقييم: p.rating || 0,
-        'عدد التقييمات': p.reviewCount || 0
-    }));
+    const prodRows = products.map(p => {
+        const images = [...new Set((p.images || []).map(image => String(image || '').trim()).filter(Boolean))];
+        const primaryImage = String(p.image || images[0] || '').trim();
+        return {
+            id: p.id,
+            title: p.name,
+            description: p.description || '',
+            price: p.price,
+            original_price: p.originalPrice || '',
+            image_link: primaryImage,
+            additional_image_link: images.filter(image => image !== primaryImage).join('|'),
+            product_type: p.category || '',
+            availability: p.stock === 'out' ? 'out of stock' : 'in stock',
+            'المخزون': p.stock !== null && p.stock !== '' && Number.isFinite(Number(p.stock)) ? Number(p.stock) : '',
+            status: p.status || '',
+            condition: p.condition || '',
+            custom_label_0: (p.tags || []).join('|'),
+            custom_label_1: (p.specs || []).join('|'),
+            offer_start: p.offerStarts || '',
+            end: p.offerEnds || '',
+            'عرض متحرك': p.showInOffers === null || p.showInOffers === undefined ? '' : (p.showInOffers ? 'نعم' : 'لا'),
+            'فيديوهات (|)': (p.videos || []).join('|'),
+            التقييم: p.rating || 0,
+            'عدد التقييمات': p.reviewCount || 0
+        };
+    });
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(prodRows), 'Products');
 
     // الأصناف

@@ -3722,15 +3722,27 @@ function navigateMobileSection(section) {
 // روابط الوصول المباشر من الشريط السفلي في صفحة الأكاديمية (index.html#offers ...).
 function handleStoreDeepLink() {
     if (!document.getElementById('products-grid')) return;
-    const hash = String(window.location.hash || '').toLowerCase();
-    if (hash === '#offers') {
+    const hash = String(window.location.hash || '');
+    if (/^#product-/i.test(hash)) {
+        let productId = '';
+        try {
+            productId = decodeURIComponent(hash.slice('#product-'.length));
+        } catch (error) {
+            return;
+        }
+        const product = products.find(item => String(item.id) === productId);
+        if (product) openProductDetails(product.id);
+        return;
+    }
+    const normalizedHash = hash.toLowerCase();
+    if (normalizedHash === '#offers') {
         navigateMobileSection('offers');
-    } else if (hash === '#cart' || hash === '#cart-sidebar') {
+    } else if (normalizedHash === '#cart' || normalizedHash === '#cart-sidebar') {
         toggleCart(true);
-    } else if (hash === '#maintenance') {
+    } else if (normalizedHash === '#maintenance') {
         window.location.href = 'maintenance.html';
         setMobileNavActive('maintenance');
-    } else if (hash === '#categories' || hash === '#product-cats') {
+    } else if (normalizedHash === '#categories' || normalizedHash === '#product-cats') {
         navigateMobileSection('categories');
     }
 }
